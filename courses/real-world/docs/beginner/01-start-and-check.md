@@ -52,7 +52,7 @@ Treat its answer as you would a new colleague's: before you act on it, open the 
    When you want one shell command without leaving Claude, start the line with `!`. This one, `ls`, lists what is in a folder:
 
    ```bash
-   !ls website
+   ! ls website
    ```
 
    The line goes to the shell, not to Claude, and its output is added to the conversation. Without the `!`, the same words would go to Claude as a message. On your own computer Claude then answers that output, and the answer costs the same as a normal prompt.
