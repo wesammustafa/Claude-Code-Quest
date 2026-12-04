@@ -15,7 +15,7 @@ Nadia's nephew built the bakery's website last year: four pages in `website/`, t
 ## You need
 
 - In Questerm: nothing. Claude Code is already installed in the practice workspace, and you are signed in as the practice account, **Practice Learner**. Claude's replies are written in advance, and nothing leaves your browser.
-- On your own computer: a terminal and a plan that includes Claude Code: Pro, Max, Ultra, Team or Enterprise, a Claude Console account, or a supported cloud provider. The free Claude plan doesn't include it ([Quickstart](https://code.claude.com/docs/en/quickstart)). Step 2 shows the install.
+- On your own computer: a terminal and a plan that includes Claude Code: Pro, Max, Ultra, Team or Enterprise, a Claude Console account, or a supported cloud provider. The free Claude plan doesn't include it ([Quickstart](https://code.claude.com/docs/en/quickstart)). Step 1 shows the install.
 
 ## The idea
 
@@ -25,14 +25,7 @@ Treat its answer as you would a new colleague's: before you act on it, open the 
 
 ## Worked example
 
-1. **Find the shell.** The terminal tab shows a shell prompt: it runs programs. Claude isn't running yet, so what you type here goes to the shell. Check that Claude Code is installed:
-
-   ```bash
-   claude --version
-   ```
-
-   You should see a version number followed by `(Claude Code)`. Questerm's practice workspace simulates Claude Code 2.1.309, so it prints that number; this lesson was checked against the documentation for 2.1.325, and on your own computer you'll see the version you installed. If the shell says `command not found: claude`, the install folder isn't on your `PATH` yet, the list of folders where the shell looks for programs: step 2 shows how to fix that on your own computer.
-2. **Install it on your own computer** (optional in Questerm). On your own computer you install Claude Code once, then run it in any folder:
+1. **Install it on your own computer** (optional in Questerm, where it's already installed). On your own computer you install Claude Code once, then run it in any folder:
 
    ```bash
    curl -fsSL https://claude.ai/install.sh | bash
@@ -40,7 +33,14 @@ Treat its answer as you would a new colleague's: before you act on it, open the 
 
    **Windows:** `irm https://claude.ai/install.ps1 | iex`
 
-   When it finishes, open a new terminal window and run `claude --version` again. If the shell says `command not found: claude`, first try a new terminal window: an open window keeps its old `PATH`. If that still fails, follow [Troubleshoot installation](https://code.claude.com/docs/en/troubleshoot-install#command-not-found-claude-after-installation).
+   When it finishes, open a new terminal window.
+2. **Check that it's installed.** The terminal tab shows a shell prompt: it runs programs. Claude isn't running yet, so what you type here goes to the shell:
+
+   ```bash
+   claude --version
+   ```
+
+   You should see a version number followed by `(Claude Code)`. Questerm's practice workspace simulates Claude Code 2.1.309, so it prints that number; this lesson was checked against the documentation for 2.1.325, and on your own computer you'll see the version you installed. If the shell says `command not found: claude`, first try a new terminal window: an open window keeps its old `PATH`, the list of folders where the shell looks for programs. If that still fails, follow [Troubleshoot installation](https://code.claude.com/docs/en/troubleshoot-install#command-not-found-claude-after-installation).
 3. **Start Claude and trust the folder:**
 
    ```bash
