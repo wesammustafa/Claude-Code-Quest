@@ -9,6 +9,8 @@
 
 **Learn Claude Code by doing it, one small step at a time, with Pip cheering you on.**
 
+<a href="https://questerm.com/?utm_source=github"><strong>Play Questerm in your browser</strong></a>
+
 <a id="start-in-3-steps"></a>
 <a href="#try-it-now"><img src="assets/readme/try-it-now.svg" width="156" height="60" alt="Try it now" /></a>
 
