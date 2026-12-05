@@ -16,7 +16,8 @@
     ]
   },
   "sandbox": {
-    "enabled": true
+    "enabled": true,
+    "autoAllowBashIfSandboxed": true
   },
   "hooks": {
     "PreToolUse": [
