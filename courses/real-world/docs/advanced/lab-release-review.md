@@ -154,8 +154,8 @@ You need admin on a GitHub repository. Running `/install-github-app` at the Clau
 | `anthropics/claude-code-action@v1.0.258` | runs Claude Code in the job | the run log's first lines | an unpinned `@v1` moves under you | [GitHub Actions](https://code.claude.com/docs/en/github-actions) |
 | `prompt`, `claude_args` | the task and Claude Code's flags | the log prints the allowed tools and the turn cap | no `--max-turns`: nothing caps the run | [GitHub Actions](https://code.claude.com/docs/en/github-actions) |
 | `display_report: true` | shows Claude's report on the run page | the report renders | off: only a summary | [Action README](https://github.com/anthropics/claude-code-action) |
-| `permissions: contents: read`, `pull-requests: write` | the job token can read the code and comment, and can't push | a push from the job fails | `contents: write` or `write-all` lets a prompt-injected run push | [GitHub docs](https://docs.github.com/en/actions/writing-workflows/choosing-what-your-workflow-does/controlling-permissions-for-github_token) |
-| `timeout-minutes` | stops a job that hangs | the run ends at the limit | none: GitHub's default of six hours | [GitHub docs](https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions#jobsjob_idtimeout-minutes) |
+| `permissions: contents: read`, `pull-requests: write` | the job token can read the code and comment, and can't push | a push from the job fails | `contents: write` or `write-all` lets a prompt-injected run push | [GitHub docs](https://docs.github.com/en/actions/tutorials/authenticate-with-github_token) |
+| `timeout-minutes` | stops a job that hangs | the run ends at the limit | none: GitHub's default of six hours | [GitHub docs](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idtimeout-minutes) |
 | `gh run list --json headSha` | which commit a run judged | compare it with the branch's head, `git rev-parse HEAD` | a green run on an earlier commit | [GitHub CLI](https://cli.github.com/manual/gh_run_list) |
 
 ## Go further

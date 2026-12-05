@@ -120,7 +120,7 @@ In Questerm, the turn Claude takes on its own and Claude's replies are written i
 | `claude -c`, `claude -r`, `/resume` | resumes the latest, or a chosen, session; `/resume` with no name opens the session picker, and `/resume <name>` opens one by name | the earlier messages are back | background commands aren't restored; launch flags must be passed again | [Sessions](https://code.claude.com/docs/en/sessions) |
 | `/rename <name>` | names the current session and shows the name on the prompt bar | the name is in the `/resume` picker | without a name Claude Code makes one up from the conversation | [Commands](https://code.claude.com/docs/en/commands) |
 | `/btw <question>` | answers a quick side question without adding it to the conversation | the answer appears, and `/context` doesn't grow | it can't change files: it is a question, not a job | [Interactive mode](https://code.claude.com/docs/en/interactive-mode#side-questions-with-%2Fbtw) |
-| `Ctrl+R` | searches your earlier prompts; type to filter and press it again for older matches | the match appears in the input | it searches what you typed, not Claude's answers | [Interactive mode](https://code.claude.com/docs/en/interactive-mode#reverse-search-with-ctrl-r) |
+| `Ctrl+R` | searches your earlier prompts; type to filter and press it again for older matches | the match appears in the input | it searches what you typed, not Claude's answers | [Interactive mode](https://code.claude.com/docs/en/interactive-mode#reverse-search-with-ctrl+r) |
 
 In this practice terminal `/resume` lists the conversations instead of opening the picker, and a name you give with `/rename` is what it lists.
 

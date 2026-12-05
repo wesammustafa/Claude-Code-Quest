@@ -111,4 +111,4 @@ The same moves work in any repository of your own that has tests:
 
 ## Go further
 
-- [Give Claude a way to verify its work](https://code.claude.com/docs/en/best-practices#give-claude-a-way-to-verify-its-work): why a test beats a summary.
+- [Give Claude a check to run](https://code.claude.com/docs/en/best-practices#give-claude-a-check-to-run): why a test beats a summary.

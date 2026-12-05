@@ -132,7 +132,7 @@ In Questerm the second terminal is a second simulated terminal in the same folde
 1. `--output-format stream-json` with `--verbose` prints each message of a `-p` run as a line of JSON as it happens; `--output-format json` prints one result when the run ends ([Headless](https://code.claude.com/docs/en/headless)).
 2. Ctrl+C sends the run SIGINT, which ends the turn in progress. A SIGTERM, such as `kill` sends, exits with code 143 and records no result for that turn ([Headless](https://code.claude.com/docs/en/headless)).
 3. Files in the repository are shared once committed. `~/.claude/settings.json` and `.claude/settings.local.json` are personal. Lists such as `permissions.allow` merge across settings files, so a teammate's own allow rules add to a run's; a deny wins wherever it is ([Settings](https://code.claude.com/docs/en/settings), [Permissions](https://code.claude.com/docs/en/permissions)).
-4. When a second repository or team needs the same setup, a plugin packages skills, agents, hooks and MCP servers. A plugin you install runs code with your user privileges, so treat it as code you review ([Plugins](https://code.claude.com/docs/en/plugins)).
+4. When a second repository or team needs the same setup, a plugin packages skills, agents, hooks and MCP servers. A plugin you install runs code with your user privileges, so treat it as code you review ([Plugins](https://code.claude.com/docs/en/plugins/overview)).
 
 ## Technical detail
 
