@@ -99,7 +99,7 @@ export const PROBES = /** @type {const} */ ([
   {
     ask: 'add the chestnut loaf',
     load: true,
-    terms: [...BROAD, 'add', 'adds', 'adding', 'added', 'new item', 'new items', 'menu item', 'menu items', 'seasonal', 'chestnut', 'the menu'],
+    terms: [...BROAD, 'add', 'adds', 'adding', 'added', 'new item', 'new items', 'menu item', 'menu items', 'seasonal', 'chestnut', 'the menu', 'menu', 'listed', 'listing', 'product list', 'loaf', 'loaves', 'pastry', 'pastries', 'new bake', 'new bakes', 'new cake', 'new cakes', 'new bread', 'new product', 'new products', 'new recipe', 'new recipes'],
     miss: 'its description never says it adds an item to the menu. Say what it adds, and when to use it.',
   },
   {

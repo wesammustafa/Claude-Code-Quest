@@ -96,6 +96,14 @@ test('a second valid description, listing what it is for and what it is not for,
   passes(copy({ ...DONE, [i1.SKILL]: described(dont) }), [describes]);
 });
 
+// Questerm's audit F30: a description that says what the skill adds in other
+// words than "add" or "the menu" loads too, while a negated one still doesn't.
+test('a description in its own words loads: a pastry on the product list, a loaf on the bakery\'s menu', () => {
+  passes(copy({ ...DONE, [i1.SKILL]: described("Use when Nadia wants a new pastry listed on the website's product list. Not for fixing an order total.") }), [describes]);
+  passes(copy({ ...DONE, [i1.SKILL]: described("Puts a new loaf or cake on the bakery's menu. Not for changing prices or fixing an order total.") }), [describes]);
+  says(describes, copy({ ...DONE, [i1.SKILL]: described('Checks the order total. Not for new loaves, pastries or the menu.') }), /^The request "add the chestnut loaf" wouldn't load the skill/);
+});
+
 test('files saved with Windows line ends pass the same way', () => {
   const crlf = Object.fromEntries(Object.entries(DONE).map(([p, t]) => [p, t.replace(/\n/g, '\r\n')]));
   passes(copy(crlf), i1.items);
