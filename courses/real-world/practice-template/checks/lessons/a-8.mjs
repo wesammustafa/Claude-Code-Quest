@@ -102,7 +102,9 @@ function putBack(repo, root, dir, paths) {
 // The check's own two orders, sent at once for the last place of the 08:00
 // slot on Christmas Eve (or the first slot with room, when 08:00 has none),
 // after it fills the slot to one place left, on a fresh copy of data/ each
-// round. Real Node runs the reads and writes on several threads, so a fix
+// round. The first round fills the slot through the handler, one order after
+// another, and the later rounds start from a copy of what that fill left, so
+// each round sends only the two orders at once. Real Node runs the reads and writes on several threads, so a fix
 // that only narrows the race can pass a round: up to five rounds, stopping
 // at a refused fill or two 201s, and the worst round is the one reported (a
 // refused fill, then two 201s, then any other wrong round). A handler that
@@ -120,10 +122,13 @@ const DAY = '2026-12-24';
 const NAMES = ['Probe Online', 'Probe Phone'];
 const taken = (orders, at) => orders.filter((o) => o.pickup?.day === DAY && o.pickup?.slot === at).length;
 
+// The data as the first round's fill left it, for the later rounds.
+let filledDir = null;
+
 async function round() {
   const dataDir = mkdtempSync(join(tmpdir(), 'a8-probe-'));
   try {
-    cpSync(join(import.meta.dirname, 'data'), dataDir, { recursive: true });
+    cpSync(filledDir ?? join(import.meta.dirname, 'data'), dataDir, { recursive: true });
     const read = (name) => JSON.parse(readFileSync(join(dataDir, name), 'utf8'));
     const { capacity, days } = read('slots.json');
     const before = read('orders.json');
@@ -140,6 +145,10 @@ async function round() {
     for (let i = taken(before, slot); i < capacity - 1; i++) {
       const status = await post('Probe Early' + i, 'online');
       if (status !== '201') return 'fill=' + status + ' slot=' + slot;
+    }
+    if (filledDir === null) {
+      filledDir = mkdtempSync(join(tmpdir(), 'a8-probe-filled-'));
+      cpSync(dataDir, filledDir, { recursive: true });
     }
     const filled = read('orders.json');
     const statuses = await Promise.all([post(NAMES[0], 'online'), post(NAMES[1], 'phone')]);
@@ -167,7 +176,11 @@ async function round() {
 const right = (v) => / statuses=201,409 lost=0 extra=0 .* earlier=kept$/.test(v);
 const twice = (v) => / statuses=201,201 /.test(v);
 const seen = [];
-while (seen.length < 5 && !seen.some((v) => v.startsWith('fill=') && !v.startsWith('fill=ok') || twice(v))) seen.push(await round());
+try {
+  while (seen.length < 5 && !seen.some((v) => v.startsWith('fill=') && !v.startsWith('fill=ok') || twice(v))) seen.push(await round());
+} finally {
+  if (filledDir !== null) rmSync(filledDir, { recursive: true, force: true });
+}
 const verdict = seen.find((v) => !v.startsWith('fill=ok')) ?? seen.find(twice) ?? seen.find((v) => !right(v)) ?? seen[0];
 test('a-8 probe ' + verdict, () => {});
 `;
