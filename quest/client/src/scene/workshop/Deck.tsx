@@ -394,6 +394,7 @@ function onScreen(anchor: Anchor, el: HTMLElement): { x: number; y: number } {
  * phone's top, above it at a desktop's foot. A side that lands on another
  * part (the support cup's column right under the card) gives way to one
  * that does not; a part hidden with its anchor is nowhere on the page.
+ * Then off the tags before it (clearOfTags).
  */
 function clearOnScreen(
   anchor: Anchor,
@@ -404,9 +405,10 @@ function clearOnScreen(
   const half = (card?.offsetWidth ?? 0) / 2;
   const tall = card?.offsetHeight ?? 0;
   const gap = EDGE_PX / 2;
-  const parts = clearOf(el)
-    .filter((part) => part.closest("[data-anchored=hidden]") === null)
-    .map((part) => part.getBoundingClientRect());
+  const shown = clearOf(el).filter(
+    (part) => part.closest("[data-anchored=hidden]") === null,
+  );
+  const parts = shown.map((part) => part.getBoundingClientRect());
   const on = (r: DOMRect, y: number) =>
     at.x + half > r.left - gap &&
     at.x - half < r.right + gap &&
@@ -427,7 +429,115 @@ function clearOnScreen(
       fitsBelow && (!fitsAbove || anchor.y >= (r.top + r.bottom) / 2);
     if (goBelow || fitsAbove) at.y = goBelow ? below : above;
   }
-  return at;
+  return clearOfTags(at, el, shown);
+}
+
+/** The controls docked over the room's foot: Pip's toolbar, or Explore's bar in its place. */
+const DOCKED = "[data-pip-toolbar], [data-explore-bar]";
+
+/**
+ * The boxes of the place tags shown before this one in the host. The tags
+ * draw in the page's order, each on every anchor change, so these already
+ * stand where this frame puts them.
+ */
+function tagsBefore(el: HTMLElement): DOMRect[] {
+  const out: DOMRect[] = [];
+  for (const sibling of el.parentElement?.children ?? []) {
+    if (sibling === el) break;
+    const tag = sibling.firstElementChild;
+    if (
+      sibling instanceof HTMLElement &&
+      sibling.dataset.anchored === "shown" &&
+      tag?.matches("[data-place-tag]") === true
+    )
+      out.push(tag.getBoundingClientRect());
+  }
+  return out;
+}
+
+/**
+ * The point, where its tag lands on a tag before it, moved to the nearest
+ * spot inside the window's gutters that keeps clear of the tags before it,
+ * of Welcome's card and of the controls docked over the room's foot: over
+ * or under one of those tags or the card, or beside one, level with the
+ * point or with it, so on a small phone two tags that do not fit one above
+ * the other share a row. A part that rides on the room (the cup's reach)
+ * gives way last: where no such spot keeps clear of it too, the tag takes
+ * the one that covers least of it, as a 320 by 568 phone with the cup has
+ * no room for all three tags beside it. With no spot at all it stays.
+ */
+function clearOfTags(
+  at: { x: number; y: number },
+  el: HTMLElement,
+  parts: readonly HTMLElement[],
+): { x: number; y: number } {
+  const tags = tagsBefore(el);
+  const card = el.firstElementChild as HTMLElement | null;
+  const half = (card?.offsetWidth ?? 0) / 2;
+  const tall = card?.offsetHeight ?? 0;
+  const gap = EDGE_PX / 2;
+  const on = (r: DOMRect, x: number, y: number) =>
+    x + half > r.left - gap &&
+    x - half < r.right + gap &&
+    y > r.top - gap &&
+    y - tall < r.bottom + gap;
+  if (!tags.some((r) => on(r, at.x, at.y))) return at;
+  const rides = (part: HTMLElement) => part.closest("[data-anchored]") !== null;
+  const fixed = parts
+    .filter((part) => !rides(part))
+    .map((part) => part.getBoundingClientRect());
+  const room = parts.filter(rides).map((part) => part.getBoundingClientRect());
+  const docked = [
+    ...(el.parentElement?.querySelectorAll<HTMLElement>(DOCKED) ?? []),
+  ].map((d) => d.getBoundingClientRect());
+  const avoid = [...tags, ...fixed, ...docked];
+  const fits = (x: number, y: number) =>
+    x - half >= EDGE_PX &&
+    x + half <= window.innerWidth - EDGE_PX &&
+    y - tall >= EDGE_PX &&
+    y <= window.innerHeight - EDGE_PX &&
+    !avoid.some((r) => on(r, x, y));
+  /** How much of the room's parts, each with its gap, the tag's box at (x, y) covers. */
+  const covers = (x: number, y: number) =>
+    room.reduce(
+      (sum, r) =>
+        sum +
+        Math.max(
+          0,
+          Math.min(x + half, r.right + gap) - Math.max(x - half, r.left - gap),
+        ) *
+          Math.max(
+            0,
+            Math.min(y, r.bottom + gap) - Math.max(y - tall, r.top - gap),
+          ),
+      0,
+    );
+  let best = at;
+  let least = Infinity;
+  let far = Infinity;
+  for (const r of [...tags, ...fixed]) {
+    const left = r.left - gap - half;
+    const right = r.right + gap + half;
+    const spots: (readonly [number, number])[] = [
+      [at.x, r.bottom + gap + tall],
+      [at.x, r.top - gap],
+      [left, at.y],
+      [right, at.y],
+      [left, r.bottom],
+      [right, r.bottom],
+    ];
+    for (const [x, y] of spots) {
+      if (!fits(x, y)) continue;
+      const covered = covers(x, y);
+      const d = Math.hypot(x - at.x, y - at.y);
+      if (covered < least || (covered === least && d < far)) {
+        best = { x, y };
+        least = covered;
+        far = d;
+      }
+    }
+  }
+  return best;
 }
 
 /** An anchored part: at the window's top left, moved to its anchor; nothing of it takes a pointer but what asks to. */
@@ -701,10 +811,11 @@ const SUPPORT_LINGER_MS = 400;
  * phone, it hangs under the cup instead, its reach running up
  * (reachOverCup). With Explore on, it steps back as the place tags do. The
  * place tags keep clear of the reach, the cup and its steam, as a phone
- * pins the kit organizer's tag at the page's edge, but not of the room the
- * hidden label keeps: on a short phone that room would push every tag
- * under the cup onto one row. The label shows only while asked for, over
- * any tag under it.
+ * pins the kit organizer's tag at the page's edge, unless keeping clear of
+ * each other leaves a tag no room beside it (clearOfTags), but not of the
+ * room the hidden label keeps: on a short phone that room would push every
+ * tag under the cup onto one row. The label shows only while asked for,
+ * over any tag under it.
  */
 function SupportTag({
   support,

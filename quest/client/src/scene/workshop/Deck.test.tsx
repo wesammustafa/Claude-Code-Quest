@@ -4,8 +4,9 @@
 // where the test says, draws the deck there. A tap on Pip greets him, a
 // tap on the floor walks him, a tap on a card opens its Lesson, a tap on
 // the page's own controls stays theirs; the tags link to each place's
-// Lesson; Explore steers him only while it is on and never takes Tab; the
-// still tier draws none of it. jsdom has no WebGL.
+// Lesson and keep clear of each other on a small phone; Explore steers
+// him only while it is on and never takes Tab; the still tier draws none
+// of it. jsdom has no WebGL.
 import {
   act,
   fireEvent,
@@ -30,7 +31,12 @@ import { SceneContext, useScenePip } from "../context";
 import { journeyPathOf } from "../path";
 import { resetTierProbes } from "../tier";
 import { DeckPortal } from "./Deck";
-import { workshopOf, type PipCommand, type WorkshopPick } from "./store";
+import {
+  workshopOf,
+  type Anchors,
+  type PipCommand,
+  type WorkshopPick,
+} from "./store";
 
 interface Drawn {
   commands: PipCommand[];
@@ -38,6 +44,8 @@ interface Drawn {
   loads: number;
   /** The workshop's support hover flag, which lights the cup's glow and steam, once drawn. */
   lit?: () => boolean;
+  /** Where the stand-in draws the anchors, if not where it draws them for every other test. */
+  anchors?: Anchors;
 }
 
 /** The 3D Pip standing in the room: he holds Pip, as WorkshopPip does once drawn. */
@@ -55,13 +63,15 @@ function sceneWith(drawn: Drawn, support?: SceneSupport): SceneMount {
       drawn.lit = workshop.supportHover;
       const offCommands = workshop.onCommand((c) => drawn.commands.push(c));
       const offPick = workshop.setPick(() => drawn.pick);
-      workshop.setAnchors({
-        noticeboard: { x: 300, y: 300, visible: true, ahead: true },
-        organizer: { x: 700, y: 300, visible: true, ahead: true },
-        pip: { x: 500, y: 500, visible: true, ahead: true },
-        support: { x: 800, y: 200, visible: true, ahead: true },
-        cup: { x: 800, y: 260, visible: true, ahead: true },
-      });
+      workshop.setAnchors(
+        drawn.anchors ?? {
+          noticeboard: { x: 300, y: 300, visible: true, ahead: true },
+          organizer: { x: 700, y: 300, visible: true, ahead: true },
+          pip: { x: 500, y: 500, visible: true, ahead: true },
+          support: { x: 800, y: 200, visible: true, ahead: true },
+          cup: { x: 800, y: 260, visible: true, ahead: true },
+        },
+      );
       journeyPathOf(hub).setView({
         points: [{ lesson: "b-2", x: 300, y: 200, r: 30, lit: true }],
         pip: null,
@@ -95,12 +105,18 @@ function sceneWith(drawn: Drawn, support?: SceneSupport): SceneMount {
   };
 }
 
-/** Welcome over the room, with the deck drawn: a returning Learner (b-1 to b-3 done) unless `course` says; with `support`, the room's cup asks for it. */
+/** Welcome over the room, with the deck drawn: a returning Learner (b-1 to b-3 done) unless `course` says; with `support`, the room's cup asks for it; with `anchors`, the stand-in draws them there. */
 async function onWelcome(
   course: CourseView = fullCourse,
   support?: SceneSupport,
+  anchors?: Anchors,
 ) {
-  const drawn: Drawn = { commands: [], pick: null, loads: 0 };
+  const drawn: Drawn = {
+    commands: [],
+    pick: null,
+    loads: 0,
+    ...(anchors === undefined ? {} : { anchors }),
+  };
   const mounted = renderMounted(
     "/",
     snapshotOf(overviewAt("b-4"), { course }),
@@ -142,6 +158,75 @@ function tap(el: Element, x: number, y: number) {
 
 const key = (code: string, type: "keyDown" | "keyUp" = "keyDown") =>
   fireEvent[type](document.body, { key: code, code });
+
+/** A 320 by 568 phone's room: Beginner's noticeboard off the left, Intermediate's kit organizer under where Welcome's card stands, Advanced's release desk lower down, and the cup between them. */
+const SMALL_PHONE: Anchors = {
+  noticeboard: { x: 60, y: 250, visible: true, ahead: true },
+  organizer: { x: 280, y: 200, visible: true, ahead: true },
+  "release-desk": { x: 280, y: 385, visible: true, ahead: true },
+  pip: { x: 190, y: 400, visible: true, ahead: true },
+  support: { x: 225, y: 314, visible: true, ahead: true },
+  cup: { x: 225, y: 347, visible: true, ahead: true },
+};
+
+/**
+ * The page as the deck measures it on a 320 by 568 phone: Welcome's card
+ * over the room's top, Pip's toolbar along its foot, each place tag at a
+ * phone's size (the next Lesson's with its title, the others their Level
+ * alone) with its box hung over its holder's point, centred on it; with
+ * `reach`, the support link's reach there.
+ */
+function smallPhone(reach?: DOMRect): void {
+  const SIZES: Record<string, readonly [number, number]> = {
+    noticeboard: [224, 76],
+    organizer: [129, 44],
+    "release-desk": [104, 44],
+  };
+  const size = (el: HTMLElement) => SIZES[el.dataset.placeTag ?? ""] ?? [0, 0];
+  vi.stubGlobal("innerWidth", 320);
+  vi.stubGlobal("innerHeight", 568);
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(
+    function (this: HTMLElement) {
+      return size(this)[0];
+    },
+  );
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
+    function (this: HTMLElement) {
+      return size(this)[1];
+    },
+  );
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: HTMLElement) {
+      if (this.matches("[data-welcome-card]"))
+        return new DOMRect(16, 56, 288, 208);
+      if (this.matches("[data-pip-toolbar]"))
+        return new DOMRect(16, 438, 288, 114);
+      if (
+        reach !== undefined &&
+        this.matches("a[data-support-tag] > :last-child")
+      )
+        return reach;
+      const [width, tall] = size(this);
+      const at = /translate\((.+)px, (.+)px\)/.exec(
+        this.parentElement?.style.transform ?? "",
+      );
+      return at === null
+        ? new DOMRect()
+        : new DOMRect(
+            Number(at[1]) - width / 2,
+            Number(at[2]) - tall,
+            width,
+            tall,
+          );
+    },
+  );
+}
+
+/** Where a place's tag stands: its holder's move. */
+const tagAt = (place: string) =>
+  document
+    .querySelector(`a[data-place-tag=${place}]`)
+    ?.closest<HTMLElement>("[data-anchored]")?.style.transform;
 
 beforeEach(drawingTier);
 
@@ -290,6 +375,17 @@ describe("the place tags", () => {
     const board = document.querySelector("a[data-place-tag=noticeboard]");
     expect(board?.hasAttribute("data-done")).toBe(true);
     expect(board?.getAttribute("href")).toBe("/lesson/b-capstone/");
+  });
+
+  test("on a 320 by 568 phone none covers another: one that lands on a tag before it takes the nearest spot clear of the tags, Welcome's card and Pip's toolbar, beside a tag where it fits under none", async () => {
+    smallPhone();
+    await onWelcome(fullCourse, undefined, SMALL_PHONE);
+    // Beginner's goes under the card, at the gutter, as before.
+    expect(tagAt("noticeboard")).toBe("translate(128px, 348px)");
+    // Intermediate's, under the card too, would cover Beginner's right end: it goes under that, its gap kept.
+    expect(tagAt("organizer")).toBe("translate(239.5px, 400px)");
+    // Advanced's would cover both, and under Intermediate's it would sit under Pip's toolbar: it shares Intermediate's row, left of it.
+    expect(tagAt("release-desk")).toBe("translate(115px, 400px)");
   });
 });
 
@@ -479,6 +575,18 @@ describe("the support cup's link", () => {
     });
     // Below the reach, its gap kept.
     expect(tag?.style.transform).toBe("translate(700px, 328px)");
+  });
+
+  test("on a 320 by 568 phone, where no spot clear of the other tags keeps clear of the reach too, a tag covers the least of it, and none covers another", async () => {
+    // The reach over the steam and the cup, right of the room's middle, under the card's foot.
+    smallPhone(new DOMRect(203, 314, 44, 33));
+    await onWelcome(fullCourse, SUPPORT, SMALL_PHONE);
+    // Beginner's goes under the card and then under the reach.
+    expect(tagAt("noticeboard")).toBe("translate(128px, 431px)");
+    // Intermediate's, sent under the reach too, would cover Beginner's; over Beginner's it would cover the whole reach, so it goes under the card, over the reach's top.
+    expect(tagAt("organizer")).toBe("translate(239.5px, 316px)");
+    // Advanced's shares Intermediate's row, left of it and clear of the reach.
+    expect(tagAt("release-desk")).toBe("translate(115px, 316px)");
   });
 });
 
