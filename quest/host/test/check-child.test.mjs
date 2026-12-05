@@ -2,7 +2,7 @@
 // per-item limit, its environment and its slow items, and each host's own
 // registry of children. Ticket 211: the limit on the host's clock, its
 // process tree ended on an overrun and on close, and its output cap.
-import { test } from "vitest";
+import { test, vi } from "vitest";
 import assert from "node:assert/strict";
 import { execFile, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
@@ -20,6 +20,7 @@ import {
 import {
   childEnv,
   ITEM_LIMIT,
+  killTree,
   lineReader,
   OUTPUT_CAP,
   runCheck,
@@ -318,6 +319,33 @@ test(
     }
   },
   SLOW_TEST,
+);
+
+// spec: subprocess-limits
+test.skipIf(process.platform === "win32")(
+  "ending a group that has already gone is no error, ESRCH or macOS's EPERM, while any other failure still throws",
+  () => {
+    const kill = vi.spyOn(process, "kill");
+    const failWith = (code) =>
+      kill.mockImplementationOnce(() => {
+        throw Object.assign(new Error(`kill ${code}`), { code });
+      });
+    try {
+      const child = { pid: 4242, kill: () => true };
+      failWith("ESRCH");
+      killTree(child);
+      failWith("EPERM");
+      killTree(child);
+      assert.deepEqual(kill.mock.calls, [
+        [-4242, "SIGKILL"],
+        [-4242, "SIGKILL"],
+      ]);
+      failWith("EINVAL");
+      assert.throws(() => killTree(child), { code: "EINVAL" });
+    } finally {
+      kill.mockRestore();
+    }
+  },
 );
 
 test("lines that come in chunks come through whole", () => {

@@ -66,8 +66,9 @@ export const ITEM_LIMIT =
 // Ends `child` and every process it started that is still in its group:
 // on POSIX the child leads a group of its own (startChild), so a check's
 // npm test or tool goes with it. Windows ends the child alone. A group that
-// has already ended is no error.
-function killTree(child: Child): void {
+// has already ended is no error: ESRCH, or EPERM, which macOS answers for a
+// group whose processes have all exited but are not yet reaped.
+export function killTree(child: Pick<Child, "pid" | "kill">): void {
   if (process.platform === "win32" || !child.pid) {
     child.kill();
     return;
@@ -75,7 +76,8 @@ function killTree(child: Child): void {
   try {
     process.kill(-child.pid, "SIGKILL");
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code !== "ESRCH" && code !== "EPERM") throw error;
   }
 }
 
