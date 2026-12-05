@@ -104,6 +104,18 @@ test('a description in its own words loads: a pastry on the product list, a loaf
   says(describes, copy({ ...DONE, [i1.SKILL]: described('Checks the order total. Not for new loaves, pastries or the menu.') }), /^The request "add the chestnut loaf" wouldn't load the skill/);
 });
 
+// Questerm's audit F07, F42 and F45 changed the rubric's rules, and Skill
+// match reads a description by them: can't, cannot, won't, doesn't and
+// shouldn't negate, a negation stops at "but" or "then", and a typo keeps
+// the word's first letter.
+test("Skill match's newer rules: can't and won't rule the order total out, a negation stops at but, and a typo keeps its first letter", () => {
+  passes(copy({ ...DONE, [i1.SKILL]: described("Adds a new item to the menu. It can't fix order totals.") }), [describes]);
+  passes(copy({ ...DONE, [i1.SKILL]: described("Adds a new item to the menu. Won't fix an order total or change a price.") }), [describes]);
+  says(describes, copy({ ...DONE, [i1.SKILL]: described('Adds a new item to the menu, not prices but order totals.') }), /^The request "fix the order total" would load the skill: "Adds a new item to the menu, not prices but order totals" fits the order total too/);
+  // "mixes" is one letter from "fixes", but not its first.
+  passes(copy({ ...DONE, [i1.SKILL]: described('Mixes a new loaf into the menu.') }), [describes]);
+});
+
 test('files saved with Windows line ends pass the same way', () => {
   const crlf = Object.fromEntries(Object.entries(DONE).map(([p, t]) => [p, t.replace(/\n/g, '\r\n')]));
   passes(copy(crlf), i1.items);

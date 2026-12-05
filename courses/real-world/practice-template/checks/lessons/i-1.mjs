@@ -32,39 +32,70 @@ const ALLERGENS = ['gluten (wheat)', 'milk'];
 const KEEPS = 3;
 
 // A description's words as Questerm's Skill match folds them: lower case,
-// an apostrophe inside a word dropped, split on anything but letters and
-// digits, in clauses that end at a full stop, semicolon, question or
-// exclamation mark, or a line break.
-/** @param {string} text */
-const words = (text) => text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-/** @param {string} text */
-const fold = (text) => words(text.normalize('NFKC').toLowerCase().replace(/[‘’ʼ]/gu, "'").replace(/(?<=[\p{L}\p{N}])'(?=[\p{L}\p{N}])/gu, ''));
+// an apostrophe inside a word dropped, a path (a run holding a slash, a dot
+// between word characters, or starting with @, ./ or ~/) kept whole, the
+// rest split on anything but letters and digits, in clauses that end at a
+// full stop, semicolon, question or exclamation mark, or a line break.
+const PATH_LIKE = /^(?:@|\.\/|~\/)|\/|\w\.\w/u;
+/** @param {string} text @returns {string[]} */
+function fold(text) {
+  const folded = text.normalize('NFKC').toLowerCase().replace(/[‘’ʼ]/gu, "'").replace(/[“”]/gu, '"').replace(/(?<=[\p{L}\p{N}])'(?=[\p{L}\p{N}])/gu, '').replace(/`/gu, ' ');
+  return [...folded.matchAll(/\S+/gu)].flatMap(([run]) => {
+    const trimmed = run.replace(/^[("'[{]+/u, '');
+    if (PATH_LIKE.test(trimmed)) return [trimmed.replace(/[.,;:!?)\]}"'`]+$/u, '')].filter(Boolean);
+    return [...run.matchAll(/[\p{L}\p{M}\p{N}]+/gu)].map(([word]) => word);
+  });
+}
 /** @param {string} text */
 export function clausesOf(text) {
   return text.split(/[.;!?]+(?=\s|$)|\n/u).map((raw) => ({ raw: raw.trim(), tokens: fold(raw) })).filter((c) => c.tokens.length);
 }
 
 // One letter's difference (an insertion, deletion, substitution or swap),
-// allowed on words of five letters or more, as Skill match allows it.
+// allowed on words of five letters or more that keep the first letter, as
+// Skill match allows it; and a folder written as a path meets the word
+// that names it, as `website/menu/` meets "menu".
 /** @param {string} a @param {string} b */
 function oneEdit(a, b) {
-  if (Math.abs(a.length - b.length) > 1) return false;
+  const x = [...a];
+  const y = [...b];
+  if (Math.abs(x.length - y.length) > 1) return false;
   let i = 0;
-  while (i < a.length && i < b.length && a[i] === b[i]) i += 1;
-  if (i === a.length && i === b.length) return true;
-  const rest = (/** @type {number} */ p, /** @type {number} */ q) => a.slice(p) === b.slice(q);
-  if (a.length === b.length) return rest(i + 1, i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && rest(i + 2, i + 2));
-  return a.length > b.length ? rest(i + 1, i) : rest(i, i + 1);
+  while (i < x.length && i < y.length && x[i] === y[i]) i += 1;
+  if (i === x.length && i === y.length) return true;
+  const rest = (/** @type {number} */ p, /** @type {number} */ q) => x.slice(p).join('') === y.slice(q).join('');
+  if (x.length === y.length) return rest(i + 1, i + 1) || (x[i] === y[i + 1] && x[i + 1] === y[i] && rest(i + 2, i + 2));
+  return x.length > y.length ? rest(i + 1, i) : rest(i, i + 1);
 }
+/** @param {string} token @param {string} path */
+const pathMeets = (token, path) => {
+  const have = token.replace(/^@/u, '');
+  const want = path.replace(/^@/u, '');
+  return want !== '' && (have === want || have.endsWith(`/${want}`));
+};
 /** @param {string} want @param {string} got */
-const meets = (want, got) => want === got || (want.length >= 5 && /^\p{L}+$/u.test(want) && /^\p{L}+$/u.test(got) && oneEdit(want, got));
+function folderMeets(want, got) {
+  if (!PATH_LIKE.test(got)) return false;
+  const bare = got.replace(/^@/u, '').replace(/^\.\//u, '').replace(/\/+$/u, '');
+  return bare === want || bare.endsWith(`/${want}`);
+}
+const LETTERS = /^\p{L}+$/u;
+/** @param {string} want @param {string} got */
+function meets(want, got) {
+  if (want === got) return true;
+  if (PATH_LIKE.test(want)) return pathMeets(got, want);
+  if (folderMeets(want, got)) return true;
+  return [...want].length >= 5 && want.codePointAt(0) === got.codePointAt(0) && LETTERS.test(want) && LETTERS.test(got) && oneEdit(want, got);
+}
 
-// Negation: a negation word up to three words before a term, as in every
-// rubric; and, in a description, the rest of a clause after "not for",
-// "never for", "don't use" or "do not use", or a whole clause that starts
-// with a negation word, so "Not for changing a price or fixing an order
-// total" rules out both.
-const NEGATIONS = new Set(['dont', 'not', 'never', 'without', 'no']);
+// Negation, as in every rubric: a negation word flips up to three words
+// after it, stopping at "but" or "then". In a description, the rest of a
+// clause after "not for", "never for", "don't use" or "do not use" is
+// ruled out too, and so is a whole clause that starts with a negation
+// word, so "Not for changing a price or fixing an order total" rules out
+// both.
+const NEGATIONS = new Set(['dont', 'doesnt', 'not', 'cannot', 'cant', 'wont', 'shouldnt', 'never', 'without', 'no']);
+const CLAUSE_WORDS = new Set(['but', 'then']);
 const CUES = [['not', 'for'], ['never', 'for'], ['dont', 'use'], ['do', 'not', 'use'], ['never', 'use']];
 /** @param {string[]} tokens */
 function negatedFrom(tokens) {
@@ -72,17 +103,27 @@ function negatedFrom(tokens) {
   for (let i = 0; i < tokens.length; i += 1) if (CUES.some((cue) => cue.every((w, k) => tokens[i + k] === w))) return i;
   return Infinity;
 }
+/** Which tokens a negation word flips. @param {string[]} tokens */
+function negationScope(tokens) {
+  const scope = tokens.map(() => false);
+  tokens.forEach((token, n) => {
+    if (!NEGATIONS.has(token)) return;
+    for (let k = n + 1; k - n <= 3 && k < tokens.length && !CLAUSE_WORDS.has(/** @type {string} */ (tokens[k])); k += 1) scope[k] = true;
+  });
+  return scope;
+}
 
 /** The first clause with a term in it that nothing negates, or null. @param {{ raw: string, tokens: string[] }[]} clauses @param {readonly string[]} terms */
-function positive(clauses, terms) {
+export function positive(clauses, terms) {
   for (const clause of clauses) {
     const { tokens } = clause;
     const from = negatedFrom(tokens);
+    const scope = negationScope(tokens);
     for (const term of terms) {
       const phrase = fold(term);
       for (let i = 0; i + phrase.length <= tokens.length; i += 1) {
         if (!phrase.every((w, k) => meets(w, /** @type {string} */ (tokens[i + k])))) continue;
-        const near = tokens.slice(Math.max(0, i - 3), i).some((t) => NEGATIONS.has(t)) && !NEGATIONS.has(/** @type {string} */ (phrase[0]));
+        const near = scope[i] && !NEGATIONS.has(/** @type {string} */ (phrase[0]));
         if (!near && i < from) return clause.raw;
       }
     }
