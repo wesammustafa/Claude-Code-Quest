@@ -1,6 +1,6 @@
 # Capstone: launch the bakery's website
 
-<sub>**Beginner** · Capstone, Lesson 6 of 6 · 30 to 45 minutes · Needs: the five [Beginner lessons](README.md), or their skills · Verified against Claude Code v2.1.325 (stable) documentation on 2026-11-24, not yet re-run in a real session</sub>
+<sub>**Beginner** · Capstone, Lesson 6 of 6 · 30 to 45 minutes · Needs: the five [Beginner lessons](README.md), or their skills · Verified against Claude Code v2.1.332 (stable) documentation on 2026-12-05, not yet re-run in a real session</sub>
 
 ## Goal
 

@@ -1,6 +1,6 @@
 # Intermediate: a back office another developer can extend
 
-<sub>**Intermediate** · about 3 hours · Verified against Claude Code v2.1.325 (stable) documentation on 2026-11-24, not yet re-run in a real session</sub>
+<sub>**Intermediate** · about 3 hours · Verified against Claude Code v2.1.332 (stable) documentation on 2026-12-05, not yet re-run in a real session</sub>
 
 The website is live, its menu now read from `menu.json`, and the bakery has a back office: Theo takes phone orders into pickup slots on the counter's tablet, and prints allergen labels. In this level you build the kit that lets Sam, the second developer, extend it without you: project memory, an `add-menu-item` skill, access settings, a read-only reviewer, and the decision whether the till's connection earns its place. Then Sam uses the kit in a fresh session to add gift boxes. It runs in Questerm's practice workspace. You need no programming experience: you read short test output and short diffs.
 

@@ -1,6 +1,6 @@
 # Start Claude Code and check what it tells you
 
-<sub>**Beginner** · Lesson 1 of 6 · about 15 minutes · Needs: [Beginner index](README.md) · Verified against Claude Code v2.1.325 (stable) documentation on 2026-11-24, not yet re-run in a real session</sub>
+<sub>**Beginner** · Lesson 1 of 6 · about 15 minutes · Needs: [Beginner index](README.md) · Verified against Claude Code v2.1.332 (stable) documentation on 2026-12-05, not yet re-run in a real session</sub>
 
 ## Goal
 
@@ -40,7 +40,7 @@ Treat its answer as you would a new colleague's: before you act on it, open the 
    claude --version
    ```
 
-   You should see a version number followed by `(Claude Code)`. Questerm's practice workspace simulates Claude Code 2.1.309, so it prints that number; this lesson was checked against the documentation for 2.1.325, and on your own computer you'll see the version you installed. If the shell says `command not found: claude`, first try a new terminal window: an open window keeps its old `PATH`, the list of folders where the shell looks for programs. If that still fails, follow [Troubleshoot installation](https://code.claude.com/docs/en/troubleshoot-install#command-not-found-claude-after-installation).
+   You should see a version number followed by `(Claude Code)`. Questerm's practice workspace simulates Claude Code 2.1.332, so it prints that number; this lesson was checked against the documentation for that version, and on your own computer you'll see the version you installed. If the shell says `command not found: claude`, first try a new terminal window: an open window keeps its old `PATH`, the list of folders where the shell looks for programs. If that still fails, follow [Troubleshoot installation](https://code.claude.com/docs/en/troubleshoot-install#command-not-found-claude-after-installation).
 3. **Start Claude and trust the folder:**
 
    ```bash

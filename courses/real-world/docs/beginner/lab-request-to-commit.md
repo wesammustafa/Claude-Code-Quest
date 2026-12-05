@@ -1,6 +1,6 @@
 # From request to commit in code
 
-<sub>**Beginner** · Optional lab · about 45 minutes · Needs: [Beginner index](README.md) · Verified against Claude Code v2.1.325 (stable) documentation on 2026-11-24, not yet re-run in a real session</sub>
+<sub>**Beginner** · Optional lab · about 45 minutes · Needs: [Beginner index](README.md) · Verified against Claude Code v2.1.332 (stable) documentation on 2026-12-05, not yet re-run in a real session</sub>
 
 **Optional engineering lab.** This is the code version of [Check every claim before anyone relies on it](03-check-every-claim.md): the same question, does this do what it says?, asked of a change to the code behind the bakery's website. No core lesson or capstone depends on it, so you can skip it. It asks you to read code, test output and a diff, and explains each one as you meet it.
 
@@ -107,7 +107,7 @@ The same moves work in any repository of your own that has tests:
 | `npm test` | runs `node --test` over `test/` | the last lines read `fail 0` | a test that passes on the bad version proves nothing: put the bad version back and rerun | [Node.js test runner](https://nodejs.org/api/test.html) |
 | `/diff` | shows the session's uncommitted changes | every change is one you asked for | a change you didn't ask for: say so when you read the plan, or ask Claude to put it back | [Commands](https://code.claude.com/docs/en/commands) |
 | Plan mode | Claude reads and plans; edits wait for your approval | the status bar shows `⏸ plan mode on` | approving a plan is not reviewing the diff | [Permission modes](https://code.claude.com/docs/en/permission-modes) |
-| `/code-review` | reviews the current diff, or a branch or pull request you name, for correctness bugs, in a fresh subagent | it reports findings with file and line | it reads code, so it needs a change in code to review; `--fix` applies the findings for you | [Review locally](https://code.claude.com/docs/en/code-review-local) |
+| `/code-review` | reviews your branch's commits and uncommitted changes, or a pull request, branch or path you name, for correctness bugs, in a fresh subagent | it reports findings with file and line | it reads code, so it needs a change in code to review; `--fix` applies the findings for you | [Review locally](https://code.claude.com/docs/en/code-review-local) |
 
 ## Go further
 

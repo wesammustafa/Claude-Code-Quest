@@ -4,9 +4,9 @@ Editions of this guide, newest first. An edition is tagged `vYYYY.MM`, and a cor
 
 ## Unreleased
 
-Baseline: Claude Code v2.1.309 (stable), frozen on 2026-11-02.
+Baseline: Claude Code v2.1.332 (stable), frozen on 2026-12-05.
 
-Every change in the next edition is verified against this version, the `stable` dist-tag of [`@anthropic-ai/claude-code`](https://www.npmjs.com/package/@anthropic-ai/claude-code?activeTab=versions) on 2026-11-02. It stays frozen until the edition ships, unless a later `stable` release removes, renames or changes the default of something a lesson teaches. It moved earlier from v2.1.292 because v2.1.302 changed the permission mode a `claude -p` run starts in when nothing sets one ([CHANGELOG](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21302)). It moved from v2.1.308 to the then-current `stable` for the cutover edition, which re-verifies every stamped page.
+Every change in the next edition is verified against this version, the `stable` dist-tag of [`@anthropic-ai/claude-code`](https://www.npmjs.com/package/@anthropic-ai/claude-code?activeTab=versions) on 2026-12-05. It stays frozen until the edition ships, unless a later `stable` release removes, renames or changes the default of something a lesson teaches. It moved earlier from v2.1.292 because v2.1.302 changed the permission mode a `claude -p` run starts in when nothing sets one ([CHANGELOG](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21302)). It moved from v2.1.308 to the then-current `stable` for the cutover edition, which re-verifies every stamped page. It moved from v2.1.309 to v2.1.332, the `stable` of 2026-12-05, for the real-world course, whose pages were stamped at v2.1.325: the [CHANGELOG](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md) from v2.1.310 to v2.1.332 changes none of the prompt, menu, mode and status texts the lessons quote, and of what the course teaches only `/code-review`'s target with none named (v2.1.329) and how long an uncancelled `/loop` runs (v2.1.330) changed. The course's pages follow those two and are stamped at v2.1.332.
 
 ## v2026.12 - 2026-11-01
 

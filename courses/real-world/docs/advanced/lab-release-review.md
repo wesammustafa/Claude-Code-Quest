@@ -1,6 +1,6 @@
 # Claude review on a pull request
 
-<sub>**Advanced** · Optional lab · about 40 minutes · Needs: [Advanced index](README.md) · Verified against Claude Code v2.1.325 (stable) documentation on 2026-11-30, not yet re-run in a real session</sub>
+<sub>**Advanced** · Optional lab · about 40 minutes · Needs: [Advanced index](README.md) · Verified against Claude Code v2.1.332 (stable) documentation on 2026-12-05, not yet re-run in a real session</sub>
 
 **Optional engineering lab.** This is the engineering side of the Advanced capstone, Launch day for online ordering, where the gift boxes stayed phone-only because their test was red. Here you make the merge or hold call on the pull request that brings them back, from a review Claude runs on GitHub. No core lesson or capstone depends on it, so you can skip it. It asks you to read a short workflow file and run Git and GitHub commands in the terminal, and explains each part as you meet it.
 

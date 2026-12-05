@@ -1,6 +1,6 @@
 # Beginner: launch a website you can defend
 
-<sub>**Beginner** · about 2 hours 15 minutes · Verified against Claude Code v2.1.325 (stable) documentation on 2026-11-24, not yet re-run in a real session</sub>
+<sub>**Beginner** · about 2 hours 15 minutes · Verified against Claude Code v2.1.332 (stable) documentation on 2026-12-05, not yet re-run in a real session</sub>
 
 Six lessons, the capstone last, built around Juniper Street Bakery at 14 Juniper Street. Nadia, the owner and head baker, wants the website her nephew built last year to be true before the shop's web address goes on its window. You check and correct its four pages in `website/` against what she sent in `brief/`, and read each page in the Preview tab as a customer does. They run in Questerm's practice workspace. You need no terminal, Git or programming experience.
 

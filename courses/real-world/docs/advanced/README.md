@@ -1,6 +1,6 @@
 # Advanced: an ordering system you can release
 
-<sub>**Advanced** · about 3 hours 30 minutes · Verified against Claude Code v2.1.325 (stable) documentation on 2026-11-24, not yet re-run in a real session</sub>
+<sub>**Advanced** · about 3 hours 30 minutes · Verified against Claude Code v2.1.332 (stable) documentation on 2026-12-05, not yet re-run in a real session</sub>
 
 It's the bakery's busiest month: online ordering, with the website's order page, the back office and the kitchen list all on one `api/`, confirmation and prep jobs in `jobs/`, and CI. Christmas pre-orders open on Friday 4 December at 09:00, and no pickup slot may be overbooked, whether an order comes online or by phone. You choose how the work runs, set its bounds, judge what comes back, and decide what ships. Each lesson starts with the bakery's repository as the lessons before it leave it, on that lesson's day. You read test results, diff summaries and settings files; you don't write code.
 
