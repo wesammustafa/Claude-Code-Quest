@@ -27,6 +27,7 @@ import { FOV, isNarrow } from "./camera";
 import { SceneBadges } from "./badges/SceneBadges";
 import { WorkshopPip } from "./pip/WorkshopPip";
 import { PipPortrait } from "./workshop/PipPortrait";
+import { RoomFigures } from "./workshop/RoomFigures";
 import { SupportCup } from "./workshop/SupportCup";
 import { WorkshopLamps, WorkshopRoom } from "./workshop/WorkshopRoom";
 
@@ -85,7 +86,9 @@ function useFollowed<T>(value: T): Followed<T> {
  * renderer, into the place the screen on show keeps for them. With the
  * mount's `support`, a cup steams on the workbench, and Welcome's room
  * links it, and Pip's portrait hangs on the back wall, copying the room's
- * Pip's model once he has loaded it.
+ * Pip's model once he has loaded it. With the mount's `figures`, a brain
+ * lifts weights on the bench and a cloud rides a rocket over it, and
+ * Welcome's room links each.
  */
 export function SceneView({
   screen,
@@ -98,6 +101,7 @@ export function SceneView({
   onLost,
   pip = false,
   support,
+  figures,
 }: SceneProps): ReactNode {
   const frameloop = !running ? "never" : tier === "phone" ? "demand" : "always";
   const lost = useRef(onLost);
@@ -119,6 +123,10 @@ export function SceneView({
   // The room's Pip's model at rest, once loaded, for the portrait to copy.
   const [pipModel] = useState(() => followed<Object3D | null>(null));
   const places = useMemo(() => workshopPlaces(stations), [stations]);
+  const figureKinds = useMemo(
+    () => [...new Set((figures ?? []).map((f) => f.kind))],
+    [figures],
+  );
   // Each card complete or not, in the places' order, for checks to read.
   const lit = places
     .flatMap((p) => p.cards.map((c) => (c.complete ? "1" : "0")))
@@ -178,12 +186,22 @@ export function SceneView({
             />
           </>
         )}
+        {figures !== undefined && figures.length > 0 && (
+          <RoomFigures
+            look={look}
+            figures={figures}
+            tier={tier}
+            running={running}
+            screen={shown}
+          />
+        )}
         <CameraRig
           screen={shown}
           stations={stations}
           sway={tier === "desktop"}
           feet={!pip}
           support={support !== undefined}
+          figures={figureKinds}
         />
         <WorkshopLamps look={look} />
         <SceneBadges theme={theme} />
@@ -213,6 +231,8 @@ export function SceneView({
       onReady,
       running,
       support,
+      figures,
+      figureKinds,
       pipModel,
     ],
   );
@@ -223,6 +243,7 @@ export function SceneView({
         pip={pip}
         stations={stations}
         {...(support === undefined ? {} : { support })}
+        {...(figures === undefined ? {} : { figures })}
       />
     </>
   );

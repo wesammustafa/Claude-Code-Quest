@@ -26,7 +26,13 @@ import {
 } from "../../../e2e/snapshots";
 import { renderMounted } from "../../../test/mounted";
 import { drawingTier, LOOK } from "../../../test/scene";
-import type { SceneMount, SceneProps, SceneSupport } from "../../mount/types";
+import type {
+  SceneFigure,
+  SceneFigureKind,
+  SceneMount,
+  SceneProps,
+  SceneSupport,
+} from "../../mount/types";
 import { SceneContext, useScenePip } from "../context";
 import { journeyPathOf } from "../path";
 import { resetTierProbes } from "../tier";
@@ -44,6 +50,8 @@ interface Drawn {
   loads: number;
   /** The workshop's support hover flag, which lights the cup's glow and steam, once drawn. */
   lit?: () => boolean;
+  /** The workshop's figure hover flag, which hurries a figure, once drawn. */
+  hurried?: (kind: SceneFigureKind) => boolean;
   /** Where the stand-in draws the anchors, if not where it draws them for every other test. */
   anchors?: Anchors;
 }
@@ -55,12 +63,22 @@ function HeldPip(): null {
 }
 
 /** A renderer that draws the workshop's anchors and one card, picks what the test says, and hears Pip's commands; with the mount's `pip`, its Pip holds Pip. */
-function sceneWith(drawn: Drawn, support?: SceneSupport): SceneMount {
-  function StandIn({ pip = false, stations, support }: SceneProps): ReactNode {
+function sceneWith(
+  drawn: Drawn,
+  support?: SceneSupport,
+  figures?: readonly SceneFigure[],
+): SceneMount {
+  function StandIn({
+    pip = false,
+    stations,
+    support,
+    figures,
+  }: SceneProps): ReactNode {
     const hub = useContext(SceneContext);
     useEffect(() => {
       const workshop = workshopOf(hub);
       drawn.lit = workshop.supportHover;
+      drawn.hurried = workshop.figureHover;
       const offCommands = workshop.onCommand((c) => drawn.commands.push(c));
       const offPick = workshop.setPick(() => drawn.pick);
       workshop.setAnchors(
@@ -70,6 +88,10 @@ function sceneWith(drawn: Drawn, support?: SceneSupport): SceneMount {
           pip: { x: 500, y: 500, visible: true, ahead: true },
           support: { x: 800, y: 200, visible: true, ahead: true },
           cup: { x: 800, y: 260, visible: true, ahead: true },
+          "figure:brain": { x: 400, y: 380, visible: true, ahead: true },
+          "figure-foot:brain": { x: 400, y: 460, visible: true, ahead: true },
+          "figure:cloud": { x: 600, y: 150, visible: true, ahead: true },
+          "figure-foot:cloud": { x: 600, y: 240, visible: true, ahead: true },
         },
       );
       journeyPathOf(hub).setView({
@@ -90,6 +112,7 @@ function sceneWith(drawn: Drawn, support?: SceneSupport): SceneMount {
           pip={pip}
           stations={stations}
           {...(support === undefined ? {} : { support })}
+          {...(figures === undefined ? {} : { figures })}
         />
       </>
     );
@@ -102,6 +125,7 @@ function sceneWith(drawn: Drawn, support?: SceneSupport): SceneMount {
     look: LOOK,
     pip: true,
     ...(support === undefined ? {} : { support }),
+    ...(figures === undefined ? {} : { figures }),
   };
 }
 
@@ -110,6 +134,7 @@ async function onWelcome(
   course: CourseView = fullCourse,
   support?: SceneSupport,
   anchors?: Anchors,
+  figures?: readonly SceneFigure[],
 ) {
   const drawn: Drawn = {
     commands: [],
@@ -120,7 +145,7 @@ async function onWelcome(
   const mounted = renderMounted(
     "/",
     snapshotOf(overviewAt("b-4"), { course }),
-    { scene: sceneWith(drawn, support) },
+    { scene: sceneWith(drawn, support, figures) },
   );
   await screen.findByRole("toolbar", { name: "Pip" });
   return Object.assign(drawn, { posts: mounted.posts });
@@ -587,6 +612,60 @@ describe("the support cup's link", () => {
     expect(tagAt("organizer")).toBe("translate(239.5px, 316px)");
     // Advanced's shares Intermediate's row, left of it and clear of the reach.
     expect(tagAt("release-desk")).toBe("translate(115px, 316px)");
+  });
+});
+
+describe("the figures' links", () => {
+  const FIGURES: readonly SceneFigure[] = [
+    {
+      kind: "brain",
+      href: "https://brain.example/app",
+      label: "Train your brain",
+      colour: "#3a52e4",
+    },
+    {
+      kind: "cloud",
+      href: "https://cloud.example/p/CODE",
+      label: "Free cloud credit",
+      colour: "#1fc0f5",
+    },
+  ];
+  const link = (name: string) =>
+    screen.queryByRole("link", { name: `${name} (opens in a new tab)` });
+
+  test("each figure opens its page in a new tab, its label hidden at rest", async () => {
+    await onWelcome(course, undefined, undefined, FIGURES);
+    for (const figure of FIGURES) {
+      const a = link(figure.label);
+      expect(a).toHaveAttribute("href", figure.href);
+      expect(a).toHaveAttribute("target", "_blank");
+      expect(a).toHaveAttribute("rel", "noopener noreferrer");
+      expect(
+        a?.querySelector(`[data-figure-${figure.kind}-label]`),
+      ).toHaveTextContent(figure.label);
+      expect(a?.hasAttribute("data-shown")).toBe(false);
+    }
+  });
+
+  test("none shows without the mount's figures", async () => {
+    await onWelcome(course);
+    expect(link("Train your brain")).toBeNull();
+    expect(link("Free cloud credit")).toBeNull();
+  });
+
+  test("the pointer over a figure shows its label and hurries that figure alone, until a moment after it leaves", async () => {
+    const drawn = await onWelcome(fullCourse, undefined, undefined, FIGURES);
+    const brain = link("Train your brain") as HTMLElement;
+    const reach = brain.lastElementChild as Element;
+    fireEvent.pointerEnter(reach, { pointerType: "mouse" });
+    expect(brain.hasAttribute("data-shown")).toBe(true);
+    expect(drawn.hurried?.("brain")).toBe(true);
+    expect(drawn.hurried?.("cloud")).toBe(false);
+    fireEvent.pointerLeave(reach, { pointerType: "mouse" });
+    await waitFor(() => {
+      expect(brain.hasAttribute("data-shown")).toBe(false);
+    });
+    expect(drawn.hurried?.("brain")).toBe(false);
   });
 });
 

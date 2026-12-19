@@ -33,7 +33,12 @@ import { InlineText } from "../../components/InlineText";
 import { LEVEL_NAMES } from "../../course/labels";
 import { cx } from "../../lib/cx";
 import { tokenSeconds } from "../../lib/motion";
-import type { SceneStation, SceneSupport } from "../../mount/types";
+import type {
+  SceneFigure,
+  SceneFigureKind,
+  SceneStation,
+  SceneSupport,
+} from "../../mount/types";
 import { Link, useQuestNavigate } from "../../mount/links";
 import { summaryOf, useCourseSnapshot } from "../../screens/lesson";
 import { EYEBROW } from "../../screens/layout";
@@ -85,6 +90,8 @@ export interface WorkshopDeckProps {
   stations: readonly SceneStation[];
   /** The mount's support page, which the room's cup links. */
   support?: SceneSupport;
+  /** The mount's figures' pages, which the room's figures link. */
+  figures?: readonly SceneFigure[];
 }
 
 /**
@@ -96,6 +103,7 @@ export function DeckPortal({
   pip,
   stations,
   support,
+  figures,
 }: Omit<WorkshopDeckProps, "kind">): ReactNode {
   const workshop = useWorkshop();
   const host = useSyncExternalStore(
@@ -111,6 +119,7 @@ export function DeckPortal({
       pip={pip}
       stations={stations}
       {...(support === undefined ? {} : { support })}
+      {...(figures === undefined ? {} : { figures })}
     />,
     host.element,
   );
@@ -129,6 +138,7 @@ export function WorkshopDeck({
   pip,
   stations,
   support,
+  figures,
 }: WorkshopDeckProps): ReactNode {
   const workshop = useWorkshop();
   const ready = useSyncExternalStore(
@@ -241,6 +251,10 @@ export function WorkshopDeck({
       {kind === "room" && support !== undefined && (
         <SupportTag support={support} quiet={exploring} onOpened={thanked} />
       )}
+      {kind === "room" &&
+        oneEach(figures).map((figure) => (
+          <FigureTag key={figure.kind} figure={figure} quiet={exploring} />
+        ))}
       {pip &&
         kind !== "pip" &&
         (exploring ? (
@@ -809,7 +823,7 @@ const SUPPORT_LINGER_MS = 400;
  * and the label while it shows, take a pointer, never the rest of its box.
  * Where Welcome's card covers the spot over the steam, as on a short
  * phone, it hangs under the cup instead, its reach running up
- * (reachOverCup). With Explore on, it steps back as the place tags do. The
+ * (reachOver). With Explore on, it steps back as the place tags do. The
  * place tags keep clear of the reach, the cup and its steam, as a phone
  * pins the kit organizer's tag at the page's edge, unless keeping clear of
  * each other leaves a tag no room beside it (clearOfTags), but not of the
@@ -827,9 +841,92 @@ function SupportTag({
   onOpened: () => void;
 }): ReactNode {
   const workshop = useWorkshop();
-  const ref = useAnchored<HTMLDivElement>("support", reachOverCup(workshop));
+  return (
+    <RoomLink
+      page={support}
+      anchor="support"
+      foot="cup"
+      icon={<CupIcon />}
+      data="support"
+      setHover={workshop.setSupportHover}
+      quiet={quiet}
+      onOpened={onOpened}
+    />
+  );
+}
+
+/** The mount's figures, the first of each kind. */
+function oneEach(figures: readonly SceneFigure[] | undefined): SceneFigure[] {
+  const seen = new Set<SceneFigureKind>();
+  return (figures ?? []).filter((f) => {
+    if (seen.has(f.kind)) return false;
+    seen.add(f.kind);
+    return true;
+  });
+}
+
+/**
+ * A figure's link on Welcome's room, as the cup's (SupportTag): its reach
+ * over the figure, its label shown on hover, focus or a first tap, opening
+ * the figure's page in a new tab; while it shows, the figure hurries.
+ */
+function FigureTag({
+  figure,
+  quiet,
+}: {
+  figure: SceneFigure;
+  quiet: boolean;
+}): ReactNode {
+  const workshop = useWorkshop();
+  const { kind } = figure;
+  const setHover = useCallback(
+    (on: boolean) => {
+      workshop.setFigureHover(kind, on);
+    },
+    [workshop, kind],
+  );
+  return (
+    <RoomLink
+      page={figure}
+      anchor={`figure:${kind}`}
+      foot={`figure-foot:${kind}`}
+      icon={kind === "brain" ? <BrainIcon /> : <CloudIcon />}
+      data={`figure-${kind}`}
+      setHover={setHover}
+      quiet={quiet}
+    />
+  );
+}
+
+/**
+ * A link over something the room draws (the cup, a figure): `anchor` over
+ * it, where the label hangs, and `foot` at its foot, where its reach ends.
+ * `data` names its `data-<data>-tag` and `data-<data>-label` attributes.
+ */
+function RoomLink({
+  page,
+  anchor,
+  foot,
+  icon,
+  data,
+  setHover,
+  quiet,
+  onOpened,
+}: {
+  page: { href: string; label: string; colour: string };
+  anchor: AnchorId;
+  foot: AnchorId;
+  icon: ReactNode;
+  data: string;
+  setHover: (on: boolean) => void;
+  quiet: boolean;
+  onOpened?: () => void;
+}): ReactNode {
+  const workshop = useWorkshop();
+  const ref = useAnchored<HTMLDivElement>(anchor, reachOver(workshop, foot));
   const link = useRef<HTMLAnchorElement>(null);
-  const shown = useSupportShown(workshop, link);
+  const shown = useLinkShown(setHover, link);
+  const support = page;
   const hung = cx(
     "absolute bottom-[calc(var(--reach,--spacing(0))*-1)] left-0 flex w-max -translate-x-1/2 flex-col items-center",
     "data-[hang=below]:top-0 data-[hang=below]:bottom-auto data-[hang=below]:flex-col-reverse",
@@ -852,10 +949,10 @@ function SupportTag({
         target="_blank"
         rel="noopener noreferrer"
         aria-label={`${support.label} (opens in a new tab)`}
-        data-support-tag=""
+        {...{ [`data-${data}-tag`]: "" }}
         {...(shown.on ? { "data-shown": "" } : {})}
         onClick={(event) => {
-          if (shown.click(event)) onOpened();
+          if (shown.click(event)) onOpened?.();
           else event.preventDefault();
         }}
         onPointerDown={shown.down}
@@ -870,7 +967,7 @@ function SupportTag({
         )}
       >
         <span
-          data-support-label=""
+          {...{ [`data-${data}-label`]: "" }}
           className={cx(
             PANEL,
             "group/label flex min-h-11 min-w-11 translate-x-(--shift,--spacing(0)) items-center justify-center gap-1.5 px-2.5 pr-3.5 text-sm font-semibold text-muted",
@@ -882,13 +979,14 @@ function SupportTag({
             quiet ? "border-line shadow-none" : "border-line shadow-md",
           )}
         >
-          <CupIcon />
+          {icon}
           <span className="whitespace-nowrap">{support.label}</span>
         </span>
         {/* The reach over the steam and the cup: the link's, unseen, and what the place tags keep clear of. */}
         <span
           aria-hidden="true"
           data-deck-clear=""
+          data-room-reach=""
           className="pointer-events-auto block h-[var(--reach,--spacing(0))] w-11"
         />
       </a>
@@ -908,8 +1006,8 @@ function SupportTag({
  * scroll, a long press) is dropped, so neither leaves the next click taken
  * for a first tap.
  */
-function useSupportShown(
-  workshop: ReturnType<typeof useWorkshop>,
+function useLinkShown(
+  setHover: (on: boolean) => void,
   link: RefObject<HTMLAnchorElement | null>,
 ) {
   const [on, setOn] = useState(false);
@@ -925,8 +1023,8 @@ function useSupportShown(
     const { pointer, focus, tapped } = state.current;
     const now = pointer || focus || tapped;
     setOn(now);
-    workshop.setSupportHover(now);
-  }, [workshop]);
+    setHover(now);
+  }, [setHover]);
   // A tap anywhere but the link hides a label a tap showed.
   useEffect(() => {
     if (!on) return;
@@ -947,9 +1045,9 @@ function useSupportShown(
     const s = state.current;
     return () => {
       if (s.linger !== null) clearTimeout(s.linger);
-      workshop.setSupportHover(false);
+      setHover(false);
     };
-  }, [workshop]);
+  }, [setHover]);
   const shows = () => {
     const { pointer, focus, tapped } = state.current;
     return pointer || focus || tapped;
@@ -1017,11 +1115,12 @@ function useSupportShown(
  * focus out of sight. Its reach is placed all the same, so the place tags
  * keep clear of the cup and its steam.
  */
-function reachOverCup(
+function reachOver(
   workshop: ReturnType<typeof useWorkshop>,
+  footAt: AnchorId,
 ): (anchor: Anchor, el: HTMLElement) => { x: number; y: number } {
   return (anchor, el) => {
-    const cup = workshop.anchors().cup;
+    const cup = workshop.anchors()[footAt];
     const foot = Math.max(anchor.y, cup?.y ?? anchor.y);
     el.style.setProperty("--reach", `${String(Math.round(foot - anchor.y))}px`);
     const hung = el.firstElementChild as HTMLElement | null;
@@ -1036,8 +1135,11 @@ function reachOverCup(
     if (!(hung instanceof HTMLAnchorElement)) return { x, y: anchor.y };
     const tall =
       (hung.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0;
+    // Another room link's reach is unseen: a label shown over it hides nothing.
     const parts = clearOf(el)
-      .filter((part) => !el.contains(part))
+      .filter(
+        (part) => !el.contains(part) && !part.hasAttribute("data-room-reach"),
+      )
       .map((part) => part.getBoundingClientRect());
     const clear = (left: number, top: number, right: number, bottom: number) =>
       !parts.some(
@@ -1081,6 +1183,56 @@ function CupIcon(): ReactNode {
         fill="none"
         stroke="currentColor"
         strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** A brain: its outline in the link's colour, its folds in the figure's, or white where the label turns the figure's colour. */
+function BrainIcon(): ReactNode {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      focusable="false"
+      className="h-6 w-auto flex-none"
+    >
+      <path
+        className="fill-(--support) transition-[fill] duration-(--duration-fast) group-hover/label:fill-pure-white group-focus-visible:fill-pure-white"
+        d="M12 4.5a3 3 0 0 0-5.6-1.4A3.2 3.2 0 0 0 3.2 7a3.4 3.4 0 0 0 .4 5.6 3.3 3.3 0 0 0 2.8 4.9A3 3 0 0 0 12 19.5zm0 0a3 3 0 0 1 5.6-1.4A3.2 3.2 0 0 1 20.8 7a3.4 3.4 0 0 1-.4 5.6 3.3 3.3 0 0 1-2.8 4.9A3 3 0 0 1 12 19.5z"
+      />
+      <path
+        d="M12 4.5v15M12 4.5a3 3 0 0 0-5.6-1.4A3.2 3.2 0 0 0 3.2 7a3.4 3.4 0 0 0 .4 5.6 3.3 3.3 0 0 0 2.8 4.9A3 3 0 0 0 12 19.5M12 4.5a3 3 0 0 1 5.6-1.4A3.2 3.2 0 0 1 20.8 7a3.4 3.4 0 0 1-.4 5.6 3.3 3.3 0 0 1-2.8 4.9A3 3 0 0 1 12 19.5M7.5 9.5c1 0 2 .7 2 2M16.5 9.5c-1 0-2 .7-2 2"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+/** A cloud on a rocket's flame: its outline in the link's colour, its body in the figure's, or white where the label turns the figure's colour. */
+function CloudIcon(): ReactNode {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      focusable="false"
+      className="h-6 w-auto flex-none"
+    >
+      <path
+        className="fill-(--support) transition-[fill] duration-(--duration-fast) group-hover/label:fill-pure-white group-focus-visible:fill-pure-white"
+        d="M7 16.5a4 4 0 0 1-.6-8 5.5 5.5 0 0 1 10.6 1.2 3.5 3.5 0 0 1 .5 6.8z"
+      />
+      <path
+        d="M7 16.5a4 4 0 0 1-.6-8 5.5 5.5 0 0 1 10.6 1.2 3.5 3.5 0 0 1 .5 6.8zM12 18.5v3M9.5 19l-.8 1.8M14.5 19l.8 1.8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
         strokeLinecap="round"
         strokeLinejoin="round"
       />

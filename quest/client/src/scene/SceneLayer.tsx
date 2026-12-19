@@ -155,6 +155,7 @@ export function SceneLayer({ scene, screen, onShown }: Props): ReactNode {
           onLost={onLost}
           pip={scene.pip === true}
           {...(scene.support === undefined ? {} : { support: scene.support })}
+          {...(scene.figures === undefined ? {} : { figures: scene.figures })}
         />
       ) : (
         still !== null && <Still key={still} src={still} onShown={onShown} />

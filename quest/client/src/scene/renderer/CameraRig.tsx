@@ -17,6 +17,7 @@ import type {
   SceneStation,
   ScreenChange,
   ScreenOnShow,
+  SceneFigureKind,
 } from "../../mount/types";
 import { motionTokens, type Easing } from "../../lib/motion";
 import { SceneContext, useSceneMove, type SceneMove } from "../context";
@@ -67,6 +68,8 @@ interface Props {
   feet: boolean;
   /** The room draws the support cup, so the page is told where it falls. */
   support: boolean;
+  /** The figures the room draws, so the page is told where each falls. */
+  figures?: readonly SceneFigureKind[];
 }
 
 /**
@@ -85,12 +88,15 @@ interface Props {
  * feet on the stage when asked, and it answers the page's pick while it is
  * mounted.
  */
+const NO_FIGURES: readonly SceneFigureKind[] = [];
+
 export function CameraRig({
   screen,
   stations,
   sway,
   feet,
   support,
+  figures = NO_FIGURES,
 }: Props): null {
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const size = useThree((s) => s.size);
@@ -291,6 +297,7 @@ export function CameraRig({
       cards,
       feet ? shot.pose.pip : null,
       support,
+      figures,
     );
     // The 3D Pip publishes his own anchor; the room's leave it be.
     const pip = workshop.anchors().pip;

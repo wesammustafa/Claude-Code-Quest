@@ -5,10 +5,12 @@
 // Pip. Projection only, with no renderer, so a test holds it with a camera
 // of its own.
 import { Vector3, type Camera, type Vector3Like } from "three";
+import type { SceneFigureKind } from "../../../mount/types";
 import type { PathView, StationPoint } from "../../path";
 import type { Anchor, AnchorId, Anchors } from "../../workshop/store";
 import type { WorkshopPlace, WorkshopPlaceId } from "../../workshop/places";
 import { onSurface, placedCards, SURFACES, type PlacedCard } from "./cards";
+import { FIGURE_ANCHORS } from "./figures";
 import { CUP_ANCHOR, PLACE_ANCHORS, SUPPORT_ANCHOR } from "./room";
 
 /** The canvas's box on the page, in CSS pixels. */
@@ -33,8 +35,9 @@ export interface Told {
 
 /**
  * Where each place and card, Pip's feet on the Journey's stage (`pip`, or
- * null) and, where the room draws it, the support cup and the top of its
- * steam fall on the page through `camera`, and whether each is in view.
+ * null) and, where the room draws them, the support cup and the top of its
+ * steam, and each figure's head and foot, fall on the page through
+ * `camera`, and whether each is in view.
  */
 export function tellPage(
   camera: Camera,
@@ -43,6 +46,7 @@ export function tellPage(
   cards: readonly ToldCard[],
   pip: Vector3Like | null = null,
   support = false,
+  figures: readonly SceneFigureKind[] = [],
 ): Told {
   const v = new Vector3();
   const toPage = (p: readonly [number, number, number]): Anchor => {
@@ -66,6 +70,10 @@ export function tellPage(
   if (support) {
     anchors.support = toPage(SUPPORT_ANCHOR);
     anchors.cup = toPage(CUP_ANCHOR);
+  }
+  for (const kind of figures) {
+    anchors[`figure:${kind}`] = toPage(FIGURE_ANCHORS[kind].top);
+    anchors[`figure-foot:${kind}`] = toPage(FIGURE_ANCHORS[kind].foot);
   }
   const points: StationPoint[] = [];
   for (const card of cards) {

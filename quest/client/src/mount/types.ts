@@ -81,6 +81,30 @@ export interface SceneMount {
    * colour of its own for it.
    */
   support?: SceneSupport;
+  /**
+   * Pages the room's funny figures link, each drawn once by its `kind`: a
+   * pink brain in a sweatband pressing a barbell on the workbench's front
+   * left corner (`brain`), and a cloud in sunglasses riding a rocket over
+   * the bench (`cloud`). Each shows a link over it on hover, focus or a
+   * first tap, as the cup does, opening its page in a new tab. Absent, the
+   * room draws no figure; the client holds no page, words or colour of its
+   * own for them.
+   */
+  figures?: readonly SceneFigure[];
+}
+
+/** Which figure the room draws for a SceneFigure. */
+export type SceneFigureKind = "brain" | "cloud";
+
+/** A page a figure in the room links (SceneMount.figures). */
+export interface SceneFigure {
+  kind: SceneFigureKind;
+  /** The page, opened in a new tab. */
+  href: string;
+  /** The link's words; its name adds that it opens in a new tab. */
+  label: string;
+  /** The figure's own touch of colour (the brain's sweatband, the rocket's fins), and the whole label under the pointer and on focus: a CSS hex colour. */
+  colour: string;
 }
 
 /** The support page the room's cup asks for (SceneMount.support). */
@@ -205,6 +229,8 @@ export interface SceneProps {
   pip?: boolean;
   /** The mount's `support`, so the room draws the cup and its link. */
   support?: SceneSupport;
+  /** The mount's `figures`, so the room draws them and their links. */
+  figures?: readonly SceneFigure[];
 }
 
 /** How the screens change when the mount turns screen transitions on. */

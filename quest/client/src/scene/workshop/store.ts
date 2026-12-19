@@ -6,6 +6,7 @@
 // One per page's Scene, as the Journey path is.
 import { useCallback, useContext, useEffect, type RefObject } from "react";
 import type { LessonId } from "@quest/contract";
+import type { SceneFigureKind } from "../../mount/types";
 import { SceneContext, type SceneHub } from "../context";
 import type { Band } from "../path";
 import type { SpotId } from "./layout";
@@ -13,11 +14,19 @@ import type { WorkshopPlaceId } from "./places";
 
 /**
  * Something the renderer places on the page: a place, Pip, a Lesson's
- * card, or the support cup (SceneMount.support): `support` over its steam,
- * where its link hangs, and `cup` at its foot.
+ * card, the support cup (SceneMount.support): `support` over its steam,
+ * where its link hangs, and `cup` at its foot; or a figure
+ * (SceneMount.figures): `figure:<kind>` over its head, where its link
+ * hangs, and `figure-foot:<kind>` at its foot.
  */
 export type AnchorId =
-  WorkshopPlaceId | "pip" | `card:${LessonId}` | "support" | "cup";
+  | WorkshopPlaceId
+  | "pip"
+  | `card:${LessonId}`
+  | "support"
+  | "cup"
+  | `figure:${SceneFigureKind}`
+  | `figure-foot:${SceneFigureKind}`;
 
 /**
  * Where an anchor falls on the page, in CSS pixels from the viewport's top
@@ -144,6 +153,10 @@ export interface Workshop {
   supportHover: () => boolean;
   setSupportHover: (on: boolean) => void;
   subscribeSupportHover: (fn: () => void) => () => void;
+  /** A figure's link is hovered or focused: the figure hurries. */
+  figureHover: (kind: SceneFigureKind) => boolean;
+  setFigureHover: (kind: SceneFigureKind, on: boolean) => void;
+  subscribeFigureHover: (fn: () => void) => () => void;
   /** Welcome's card on the page, which the camera keeps Pip clear of, or null while none is measured. */
   card: () => Band | null;
   /** Sets the card, telling the listeners when it moved, came or went. */
@@ -213,6 +226,7 @@ export function createWorkshop(): Workshop {
   let host: DeckHost | null = null;
   let card: Band | null = null;
   let supportHover = false;
+  const figureHovers = new Set<SceneFigureKind>();
   const drawn = listeners<[]>();
   const hosts = listeners<[]>();
   const commands = listeners<[PipCommand]>();
@@ -220,6 +234,7 @@ export function createWorkshop(): Workshop {
   const readies = listeners<[]>();
   const cards = listeners<[]>();
   const hovers = listeners<[]>();
+  const figureHovered = listeners<[]>();
   return {
     anchors: () => anchors,
     setAnchors: (next) => {
@@ -269,6 +284,14 @@ export function createWorkshop(): Workshop {
       hovers.emit();
     },
     subscribeSupportHover: hovers.on,
+    figureHover: (kind) => figureHovers.has(kind),
+    setFigureHover: (kind, on) => {
+      if (on === figureHovers.has(kind)) return;
+      if (on) figureHovers.add(kind);
+      else figureHovers.delete(kind);
+      figureHovered.emit();
+    },
+    subscribeFigureHover: figureHovered.on,
     card: () => card,
     setCard: (next) => {
       if (sameBand(card, next)) return;
