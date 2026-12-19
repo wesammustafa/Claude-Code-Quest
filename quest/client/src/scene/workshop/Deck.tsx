@@ -1190,7 +1190,7 @@ function CupIcon(): ReactNode {
   );
 }
 
-/** A brain: its outline in the link's colour, its folds in the figure's, or white where the label turns the figure's colour. */
+/** Brain Games' four tiles: their outline in the link's colour, filled with the figure's, or white where the label turns the figure's colour. */
 function BrainIcon(): ReactNode {
   return (
     <svg
@@ -1199,23 +1199,29 @@ function BrainIcon(): ReactNode {
       focusable="false"
       className="h-6 w-auto flex-none"
     >
-      <path
-        className="fill-(--support) transition-[fill] duration-(--duration-fast) group-hover/label:fill-pure-white group-focus-visible:fill-pure-white"
-        d="M12 4.5a3 3 0 0 0-5.6-1.4A3.2 3.2 0 0 0 3.2 7a3.4 3.4 0 0 0 .4 5.6 3.3 3.3 0 0 0 2.8 4.9A3 3 0 0 0 12 19.5zm0 0a3 3 0 0 1 5.6-1.4A3.2 3.2 0 0 1 20.8 7a3.4 3.4 0 0 1-.4 5.6 3.3 3.3 0 0 1-2.8 4.9A3 3 0 0 1 12 19.5z"
-      />
-      <path
-        d="M12 4.5v15M12 4.5a3 3 0 0 0-5.6-1.4A3.2 3.2 0 0 0 3.2 7a3.4 3.4 0 0 0 .4 5.6 3.3 3.3 0 0 0 2.8 4.9A3 3 0 0 0 12 19.5M12 4.5a3 3 0 0 1 5.6-1.4A3.2 3.2 0 0 1 20.8 7a3.4 3.4 0 0 1-.4 5.6 3.3 3.3 0 0 1-2.8 4.9A3 3 0 0 1 12 19.5M7.5 9.5c1 0 2 .7 2 2M16.5 9.5c-1 0-2 .7-2 2"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      {[
+        [3, 3],
+        [13, 3],
+        [3, 13],
+        [13, 13],
+      ].map(([x = 0, y = 0]) => (
+        <rect
+          key={`${String(x)}-${String(y)}`}
+          x={x}
+          y={y}
+          width="8"
+          height="8"
+          rx="1.6"
+          className="fill-(--support) transition-[fill] duration-(--duration-fast) group-hover/label:fill-pure-white group-focus-visible:fill-pure-white"
+          stroke="currentColor"
+          strokeWidth="1.8"
+        />
+      ))}
     </svg>
   );
 }
 
-/** A cloud on a rocket's flame: its outline in the link's colour, its body in the figure's, or white where the label turns the figure's colour. */
+/** Cloider's cloud ring, split down its middle: its outline in the link's colour, its ring in the figure's, or white where the label turns the figure's colour. */
 function CloudIcon(): ReactNode {
   return (
     <svg
@@ -1226,16 +1232,13 @@ function CloudIcon(): ReactNode {
     >
       <path
         className="fill-(--support) transition-[fill] duration-(--duration-fast) group-hover/label:fill-pure-white group-focus-visible:fill-pure-white"
-        d="M7 16.5a4 4 0 0 1-.6-8 5.5 5.5 0 0 1 10.6 1.2 3.5 3.5 0 0 1 .5 6.8z"
-      />
-      <path
-        d="M7 16.5a4 4 0 0 1-.6-8 5.5 5.5 0 0 1 10.6 1.2 3.5 3.5 0 0 1 .5 6.8zM12 18.5v3M9.5 19l-.8 1.8M14.5 19l.8 1.8"
-        fill="none"
+        fillRule="evenodd"
+        d="M7 19a5 5 0 0 1-1.2-9.85A6.5 6.5 0 0 1 18.3 9.6 4.75 4.75 0 0 1 17.5 19zm.2-3.2h10.2a1.6 1.6 0 0 0 .2-3.2l-1.6-.2-.1-1.6a3.4 3.4 0 0 0-6.7-.5l-.3 1.3-1.3.2a1.9 1.9 0 0 0-.4 4z"
         stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
+        strokeWidth="1.4"
         strokeLinejoin="round"
       />
+      <path d="M12 4.2v15" stroke="currentColor" strokeWidth="1.4" />
     </svg>
   );
 }

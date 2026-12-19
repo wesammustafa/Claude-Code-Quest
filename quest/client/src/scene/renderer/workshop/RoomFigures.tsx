@@ -1,11 +1,14 @@
-// The room's funny figures (SceneMount.figures; ./figures.ts): the brain
-// presses its barbell over its head, squashing a little with each rep and
-// blinking now and then, and the cloud bobs and wobbles on its rocket, its
-// flame flickering. The page's link over a figure sets the workshop's
-// figure hover, which hurries it: quicker reps, a higher boost and a
-// bigger flame. The meshes take no pick. A desktop draws every frame
-// anyway; a phone draws on demand, so while Welcome shows its room the
-// figures ask for frames at the steam's capped rate, and nowhere else.
+// The room's funny figures (SceneMount.figures; ./figures.ts), each after
+// its product's logo. Brain Games' tile block presses its barbell over its
+// head, squashing with each rep, its tiles jostling one after another; its
+// eye blinks and watches the bar, its bolt flashes as the bar goes up and
+// its diamond spins. Cloider's cloud ring bobs and wobbles on its rocket,
+// its flame flickering and its two halves breathing apart. The page's link
+// over a figure sets the workshop's figure hover, which hurries it:
+// quicker reps and a hop; a higher boost, a bigger flame and the halves
+// pulled wide. The meshes take no pick. A desktop draws every frame anyway;
+// a phone draws on demand, so while Welcome shows its room the figures ask
+// for frames at the steam's capped rate, and nowhere else.
 import { useFrame, useThree } from "@react-three/fiber";
 import {
   memo,
@@ -19,6 +22,7 @@ import {
   MeshBasicMaterial,
   Quaternion,
   Vector3,
+  type BufferGeometry,
   type Group,
   type Mesh,
 } from "three";
@@ -33,11 +37,16 @@ import {
   armGeometry,
   barbellGeometry,
   BRAIN,
-  brainGeometry,
-  cloudGeometry,
+  cloudFaceGeometry,
   FIGURE_AT,
   flameGeometry,
+  legsGeometry,
+  pupilGeometry,
+  ringHalfGeometry,
   ROCKET,
+  TILE_AT,
+  tileGeometry,
+  tileIconGeometry,
 } from "./figures";
 import {
   useDisposed,
@@ -80,15 +89,13 @@ export const RoomFigures = memo(function RoomFigures({
   const baked = useDisposed(
     useMemo(() => new MeshBasicMaterial({ vertexColors: true }), []),
   );
-  const brain = figures.find((f) => f.kind === "brain");
+  const tiles = figures.find((f) => f.kind === "brain");
   const cloud = figures.find((f) => f.kind === "cloud");
   return (
     <>
-      {brain !== undefined && (
-        <Brain look={look} colour={brain.colour} material={baked} />
-      )}
+      {tiles !== undefined && <TileBlock look={look} material={baked} />}
       {cloud !== undefined && (
-        <Cloud look={look} colour={cloud.colour} material={baked} />
+        <CloudRing look={look} colour={cloud.colour} material={baked} />
       )}
     </>
   );
@@ -126,23 +133,48 @@ function press(p: number): number {
   return 0;
 }
 
-function Brain({
+/** Frees a figure's geometries once it no longer draws with them. */
+function useFreed<T extends readonly (BufferGeometry | null)[]>(made: T): T {
+  useEffect(
+    () => () => {
+      for (const g of made) g?.dispose();
+    },
+    [made],
+  );
+  return made;
+}
+
+const v3 = (p: readonly number[] | undefined): [number, number, number] => [
+  p?.[0] ?? 0,
+  p?.[1] ?? 0,
+  p?.[2] ?? 0,
+];
+
+/** Brain Games' tile block on its legs, pressing its barbell. */
+function TileBlock({
   look,
-  colour,
   material,
 }: {
   look: SceneLook;
-  colour: string;
   material: MeshBasicMaterial;
 }): ReactNode {
-  const body = useDisposed(
-    useMemo(() => brainGeometry(look, colour), [look, colour]),
+  const tiles = useFreed(
+    useMemo(() => [0, 1, 2, 3].map((t) => tileGeometry(look, t)), [look]),
   );
+  const icons = useFreed(
+    useMemo(() => [0, 1, 2, 3].map((t) => tileIconGeometry(look, t)), [look]),
+  );
+  const pupil = useDisposed(useMemo(() => pupilGeometry(look), [look]));
+  const legs = useDisposed(useMemo(() => legsGeometry(look), [look]));
   const bar = useDisposed(useMemo(() => barbellGeometry(look), [look]));
   const arm = useDisposed(useMemo(() => armGeometry(look), [look]));
   const at = FIGURE_AT.brain;
   const root = useRef<Group>(null);
-  const torso = useRef<Mesh>(null);
+  const block = useRef<Group>(null);
+  const tileGroups = useRef<(Group | null)[]>([]);
+  const iconMeshes = useRef<(Mesh | null)[]>([]);
+  const eye = useRef<Group>(null);
+  const pupilMesh = useRef<Mesh>(null);
   const barbell = useRef<Mesh>(null);
   const left = useRef<Mesh>(null);
   const right = useRef<Mesh>(null);
@@ -151,19 +183,41 @@ function Brain({
   const q = useMemo(() => new Quaternion(), []);
   useFrame(({ clock }, delta) => {
     const h = hurry(delta);
+    const t = clock.elapsedTime;
     // A rep every 1.8 s at rest, every 0.8 s hurried.
     phase.current = (phase.current + Math.min(delta, 0.1) / (1.8 - h)) % 1;
     const lift = press(phase.current);
     const y = BRAIN.barRest + BRAIN.barLift * lift;
-    // A wobble as the bar goes up, and a little hop when hurried.
-    const tilt = 0.05 * Math.sin(clock.elapsedTime * 2.3) * (1 - lift);
+    const tilt = 0.06 * Math.sin(t * 2.3) * (1 - lift);
     barbell.current?.position.set(0, y, 0);
     barbell.current?.rotation.set(0, 0, tilt);
-    const squash = 1 - 0.06 * (1 - lift);
-    torso.current?.scale.set(2 - squash, squash, 1);
+    // The block squashes under the bar, from its feet.
+    const squash = 1 - 0.05 * (1 - lift);
+    block.current?.scale.set(2 - squash, squash, 1);
+    // Each tile jostles in turn as the bar goes up.
+    tileGroups.current.forEach((g, i) => {
+      if (g === null) return;
+      const jolt = Math.max(0, Math.sin(phase.current * 2 * Math.PI - i * 0.7));
+      const [x, ty, z] = v3(TILE_AT[i]);
+      g.position.set(x, ty, z + 0.014 * jolt);
+      g.rotation.z = (i % 3 === 0 ? 1 : -1) * 0.05 * jolt;
+    });
+    // The eye blinks now and then, and watches the bar.
+    const blink = t % 3.4 < 0.13 || (h > 0 && t % 1.7 < 0.1);
+    eye.current?.scale.set(1, blink ? 0.12 : 1, 1);
+    pupilMesh.current?.position.set(
+      0.014 * Math.sin(t * 0.8),
+      -0.008 + 0.02 * lift,
+      0,
+    );
+    // The bolt flashes as the bar goes up; the diamond spins.
+    const flash = 1 + 0.18 * lift + 0.1 * h;
+    iconMeshes.current[2]?.scale.set(flash, flash, 1);
+    const spun = iconMeshes.current[3];
+    if (spun) spun.rotation.z = t * (0.9 + 2 * h);
     if (root.current !== null)
       root.current.position.y =
-        at.y + at.size * h * 0.03 * Math.abs(Math.sin(clock.elapsedTime * 7));
+        at.y + at.size * h * 0.03 * Math.abs(Math.sin(t * 7));
     const { x: sx, y: sy, z: sz } = BRAIN.shoulder;
     for (const [mesh, side] of [
       [left.current, -1],
@@ -177,6 +231,26 @@ function Brain({
       reach(mesh, new Vector3(side * sx, sy * squash, sz), hand, q);
     }
   });
+  const iconOf = (i: number): ReactNode => {
+    const g = icons[i];
+    if (g === null || g === undefined) return null;
+    if (i === 1)
+      return (
+        <group ref={eye}>
+          <mesh geometry={g} material={material} />
+          <mesh ref={pupilMesh} geometry={pupil} material={material} />
+        </group>
+      );
+    return (
+      <mesh
+        ref={(m) => {
+          iconMeshes.current[i] = m;
+        }}
+        geometry={g}
+        material={material}
+      />
+    );
+  };
   return (
     <group
       ref={root}
@@ -184,7 +258,21 @@ function Brain({
       rotation={[0, at.turn, 0]}
       scale={at.size}
     >
-      <mesh ref={torso} geometry={body} material={material} />
+      <mesh geometry={legs} material={material} />
+      <group ref={block}>
+        {tiles.map((g, i) => (
+          <group
+            key={i}
+            ref={(g) => {
+              tileGroups.current[i] = g;
+            }}
+            position={v3(TILE_AT[i])}
+          >
+            <mesh geometry={g} material={material} />
+            {iconOf(i)}
+          </group>
+        ))}
+      </group>
       <mesh ref={barbell} geometry={bar} material={material} />
       <mesh ref={left} geometry={arm} material={material} />
       <mesh ref={right} geometry={arm} material={material} />
@@ -192,7 +280,8 @@ function Brain({
   );
 }
 
-function Cloud({
+/** Cloider's cloud ring on its rocket. */
+function CloudRing({
   look,
   colour,
   material,
@@ -201,8 +290,16 @@ function Cloud({
   colour: string;
   material: MeshBasicMaterial;
 }): ReactNode {
-  const body = useDisposed(
-    useMemo(() => cloudGeometry(look, colour), [look, colour]),
+  const [leftHalf, rightHalf, face] = useFreed(
+    useMemo(
+      () =>
+        [
+          ringHalfGeometry(look, -1, colour),
+          ringHalfGeometry(look, 1, colour),
+          cloudFaceGeometry(look, colour),
+        ] as const,
+      [look, colour],
+    ),
   );
   const fire = useDisposed(useMemo(() => flameGeometry(look), [look]));
   const flameMaterial = useDisposed(
@@ -219,6 +316,8 @@ function Cloud({
   );
   const { x, y, z, turn, size } = FIGURE_AT.cloud;
   const root = useRef<Group>(null);
+  const leftRing = useRef<Mesh>(null);
+  const rightRing = useRef<Mesh>(null);
   const flame = useRef<Mesh>(null);
   const hurry = useHurry("cloud");
   useFrame(({ clock }, delta) => {
@@ -230,13 +329,19 @@ function Cloud({
       g.rotation.z = 0.07 * Math.sin(t * 1.1) + h * 0.04 * Math.sin(t * 13);
       g.rotation.x = 0.04 * Math.sin(t * 0.9 + 1);
     }
+    // The halves breathe apart, and pull wide when hurried.
+    const apart = 0.004 * (1 + Math.sin(t * 2.2)) + 0.016 * h;
+    leftRing.current?.position.set(-apart, 0, 0);
+    rightRing.current?.position.set(apart, 0, 0);
     const flicker =
       1 + 0.18 * Math.sin(t * 31) + 0.12 * Math.sin(t * 17 + 2) + 0.9 * h;
     flame.current?.scale.set(1 + 0.25 * h, flicker, 1 + 0.25 * h);
   });
   return (
     <group ref={root} position={[x, y, z]} rotation={[0, turn, 0]} scale={size}>
-      <mesh geometry={body} material={material} />
+      <mesh ref={leftRing} geometry={leftHalf} material={material} />
+      <mesh ref={rightRing} geometry={rightHalf} material={material} />
+      <mesh geometry={face} material={material} />
       <mesh
         ref={flame}
         geometry={fire}
