@@ -82,11 +82,13 @@ export interface SceneMount {
    */
   support?: SceneSupport;
   /**
-   * Pages the room's funny figures link, each drawn once by its `kind`: a
-   * pink brain in a sweatband pressing a barbell on the workbench's front
-   * left corner (`brain`), and a cloud in sunglasses riding a rocket over
-   * the bench (`cloud`). Each shows a link over it on hover, focus or a
-   * first tap, as the cup does, opening its page in a new tab. Absent, the
+   * Pages the room's funny figures link, each drawn once by its `kind`
+   * after its product's logo: Brain Games' four-tile block pressing a
+   * barbell on the workbench's radio (`brain`), and Cloider's split cloud
+   * ring in shades idling on a rocket in the back wall's left window
+   * (`cloud`), its light half in the figure's `colour`. They show in
+   * Welcome's room only, each with a link over it on hover, focus or a
+   * first tap, as the cup has, opening its page in a new tab. Absent, the
    * room draws no figure; the client holds no page, words or colour of its
    * own for them.
    */

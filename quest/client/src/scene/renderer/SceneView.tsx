@@ -86,9 +86,10 @@ function useFollowed<T>(value: T): Followed<T> {
  * renderer, into the place the screen on show keeps for them. With the
  * mount's `support`, a cup steams on the workbench, and Welcome's room
  * links it, and Pip's portrait hangs on the back wall, copying the room's
- * Pip's model once he has loaded it. With the mount's `figures`, a brain
- * lifts weights on the bench and a cloud rides a rocket over it, and
- * Welcome's room links each.
+ * Pip's model once he has loaded it. With the mount's `figures`, Brain
+ * Games' tile block lifts weights on the bench's radio and Cloider's cloud
+ * idles on its rocket in the back wall's window, shown and linked in
+ * Welcome's room only.
  */
 export function SceneView({
   screen,

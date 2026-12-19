@@ -1,12 +1,15 @@
 // The room's funny figures (SceneMount.figures; ./figures.ts), each after
-// its product's logo. Brain Games' tile block presses its barbell over its
-// head, squashing with each rep, its tiles jostling one after another; its
-// eye blinks and watches the bar, its bolt flashes as the bar goes up and
-// its diamond spins. Cloider's cloud ring bobs and wobbles on its rocket,
-// its flame flickering and its two halves breathing apart. The page's link
-// over a figure sets the workshop's figure hover, which hurries it:
-// quicker reps and a hop; a higher boost, a bigger flame and the halves
-// pulled wide. The meshes take no pick. A desktop draws every frame anyway;
+// its product's logo, calm at rest so they never pull the eye from the
+// page. Brain Games' tile block presses its barbell over its head now and
+// then, squashing with each rep, its tiles jostling one after another; its
+// eye blinks and watches the bar, its bolt flashes and its diamond turns
+// as the bar goes up. Cloider's cloud ring idles on its rocket over the
+// window's sill, a small flame under it and its two halves breathing
+// apart. The page's link over a figure sets the workshop's figure hover,
+// which hurries it: reps back to back and a hop; a lift-off, a big flame
+// and the halves pulled wide. They show only while Welcome does, where
+// their links are: leaving it, they shrink away as the camera goes, so no
+// other screen's view has them. The meshes take no pick. A desktop draws every frame anyway;
 // a phone draws on demand, so while Welcome shows its room the figures ask
 // for frames at the steam's capped rate, and nowhere else.
 import { useFrame, useThree } from "@react-three/fiber";
@@ -16,6 +19,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
   type ReactNode,
 } from "react";
 import {
@@ -93,9 +97,16 @@ export const RoomFigures = memo(function RoomFigures({
   const cloud = figures.find((f) => f.kind === "cloud");
   return (
     <>
-      {tiles !== undefined && <TileBlock look={look} material={baked} />}
+      {tiles !== undefined && (
+        <TileBlock look={look} material={baked} welcome={welcome} />
+      )}
       {cloud !== undefined && (
-        <CloudRing look={look} colour={cloud.colour} material={baked} />
+        <CloudRing
+          look={look}
+          colour={cloud.colour}
+          material={baked}
+          welcome={welcome}
+        />
       )}
     </>
   );
@@ -112,6 +123,37 @@ function useHurry(kind: SceneFigureKind) {
     if (Math.abs(to - hurry.current) < 0.01) hurry.current = to;
     return hurry.current;
   };
+}
+
+/** How fast a figure grows in or shrinks away, per second. */
+const SHOW_RATE = 7;
+
+/**
+ * How much of a figure shows, eased, 1 while Welcome shows and 0 elsewhere,
+ * and the share it starts at, which the figure's first props take.
+ */
+function useShown(welcome: boolean) {
+  const [first] = useState(() => (welcome ? 1 : 0));
+  const on = useRef(welcome);
+  useEffect(() => {
+    on.current = welcome;
+  }, [welcome]);
+  const shown = useRef(first);
+  const step = (delta: number): number => {
+    const to = on.current ? 1 : 0;
+    shown.current += (to - shown.current) * Math.min(1, delta * SHOW_RATE);
+    if (Math.abs(to - shown.current) < 0.01) shown.current = to;
+    return shown.current;
+  };
+  return { first, step };
+}
+
+/** Shows `root` at `size` times `shown`, and none of it at 0: whether to pose it. */
+function showAt(root: Group | null, size: number, shown: number): boolean {
+  if (root === null) return false;
+  root.visible = shown > 0;
+  root.scale.setScalar(size * shown);
+  return shown > 0;
 }
 
 const UP = new Vector3(0, 1, 0);
@@ -154,9 +196,11 @@ const v3 = (p: readonly number[] | undefined): [number, number, number] => [
 function TileBlock({
   look,
   material,
+  welcome,
 }: {
   look: SceneLook;
   material: MeshBasicMaterial;
+  welcome: boolean;
 }): ReactNode {
   const tiles = useFreed(
     useMemo(() => [0, 1, 2, 3].map((t) => tileGeometry(look, t)), [look]),
@@ -179,16 +223,24 @@ function TileBlock({
   const left = useRef<Mesh>(null);
   const right = useRef<Mesh>(null);
   const hurry = useHurry("brain");
-  const phase = useRef(0);
+  const shown = useShown(welcome);
+  const since = useRef(0);
+  const spin = useRef(0);
   const q = useMemo(() => new Quaternion(), []);
   useFrame(({ clock }, delta) => {
+    const dt = Math.min(delta, 0.1);
+    if (!showAt(root.current, at.size, shown.step(dt))) return;
     const h = hurry(delta);
     const t = clock.elapsedTime;
-    // A rep every 1.8 s at rest, every 0.8 s hurried.
-    phase.current = (phase.current + Math.min(delta, 0.1) / (1.8 - h)) % 1;
-    const lift = press(phase.current);
+    // A rep, then a rest: one about every 4 s at rest, back to back hurried.
+    const rep = 1.5 - 0.7 * h;
+    const rest = 2.6 * (1 - h);
+    since.current += dt;
+    if (since.current >= rep + rest) since.current %= rep + rest;
+    const p = Math.min(1, since.current / rep);
+    const lift = press(p);
     const y = BRAIN.barRest + BRAIN.barLift * lift;
-    const tilt = 0.06 * Math.sin(t * 2.3) * (1 - lift);
+    const tilt = 0.035 * Math.sin(t * 1.6) * (1 - lift);
     barbell.current?.position.set(0, y, 0);
     barbell.current?.rotation.set(0, 0, tilt);
     // The block squashes under the bar, from its feet.
@@ -197,7 +249,7 @@ function TileBlock({
     // Each tile jostles in turn as the bar goes up.
     tileGroups.current.forEach((g, i) => {
       if (g === null) return;
-      const jolt = Math.max(0, Math.sin(phase.current * 2 * Math.PI - i * 0.7));
+      const jolt = Math.max(0, Math.sin(p * 2 * Math.PI - i * 0.7));
       const [x, ty, z] = v3(TILE_AT[i]);
       g.position.set(x, ty, z + 0.014 * jolt);
       g.rotation.z = (i % 3 === 0 ? 1 : -1) * 0.05 * jolt;
@@ -210,11 +262,12 @@ function TileBlock({
       -0.008 + 0.02 * lift,
       0,
     );
-    // The bolt flashes as the bar goes up; the diamond spins.
+    // The bolt flashes and the diamond turns as the bar goes up.
     const flash = 1 + 0.18 * lift + 0.1 * h;
     iconMeshes.current[2]?.scale.set(flash, flash, 1);
     const spun = iconMeshes.current[3];
-    if (spun) spun.rotation.z = t * (0.9 + 2 * h);
+    spin.current += dt * 3 * lift;
+    if (spun) spun.rotation.z = spin.current;
     if (root.current !== null)
       root.current.position.y =
         at.y + at.size * h * 0.03 * Math.abs(Math.sin(t * 7));
@@ -256,7 +309,8 @@ function TileBlock({
       ref={root}
       position={[at.x, at.y, at.z]}
       rotation={[0, at.turn, 0]}
-      scale={at.size}
+      scale={at.size * shown.first}
+      visible={shown.first > 0}
     >
       <mesh geometry={legs} material={material} />
       <group ref={block}>
@@ -285,10 +339,12 @@ function CloudRing({
   look,
   colour,
   material,
+  welcome,
 }: {
   look: SceneLook;
   colour: string;
   material: MeshBasicMaterial;
+  welcome: boolean;
 }): ReactNode {
   const [leftHalf, rightHalf, face] = useFreed(
     useMemo(
@@ -320,25 +376,36 @@ function CloudRing({
   const rightRing = useRef<Mesh>(null);
   const flame = useRef<Mesh>(null);
   const hurry = useHurry("cloud");
+  const shown = useShown(welcome);
   useFrame(({ clock }, delta) => {
+    if (!showAt(root.current, size, shown.step(Math.min(delta, 0.1)))) return;
     const h = hurry(delta);
     const t = clock.elapsedTime;
     const g = root.current;
     if (g !== null) {
-      g.position.y = y + size * (0.05 * Math.sin(t * 1.6) + 0.12 * h);
-      g.rotation.z = 0.07 * Math.sin(t * 1.1) + h * 0.04 * Math.sin(t * 13);
-      g.rotation.x = 0.04 * Math.sin(t * 0.9 + 1);
+      // Idling just over the sill, it lifts off when hurried.
+      g.position.y = y + size * (0.012 * Math.sin(t * 1.4) + 0.14 * h);
+      g.rotation.z = 0.025 * Math.sin(t * 1.1) + h * 0.04 * Math.sin(t * 13);
+      g.rotation.x = 0.015 * Math.sin(t * 0.9 + 1);
     }
     // The halves breathe apart, and pull wide when hurried.
     const apart = 0.004 * (1 + Math.sin(t * 2.2)) + 0.016 * h;
     leftRing.current?.position.set(-apart, 0, 0);
     rightRing.current?.position.set(apart, 0, 0);
+    // A small flame idling, a big one at lift-off.
     const flicker =
-      1 + 0.18 * Math.sin(t * 31) + 0.12 * Math.sin(t * 17 + 2) + 0.9 * h;
-    flame.current?.scale.set(1 + 0.25 * h, flicker, 1 + 0.25 * h);
+      0.45 + 0.08 * Math.sin(t * 31) + 0.05 * Math.sin(t * 17 + 2) + 1.2 * h;
+    const wide = 0.75 + 0.5 * h;
+    flame.current?.scale.set(wide, flicker, wide);
   });
   return (
-    <group ref={root} position={[x, y, z]} rotation={[0, turn, 0]} scale={size}>
+    <group
+      ref={root}
+      position={[x, y, z]}
+      rotation={[0, turn, 0]}
+      scale={size * shown.first}
+      visible={shown.first > 0}
+    >
       <mesh ref={leftRing} geometry={leftHalf} material={material} />
       <mesh ref={rightRing} geometry={rightHalf} material={material} />
       <mesh geometry={face} material={material} />

@@ -3,9 +3,12 @@
 // `brain` is Brain Games' four-tile block come alive: blue, yellow, green
 // and red tiles with thick ink outlines and drop shadows, holding the
 // logo's cards, eye, bolt and diamond, on cartoon legs, pressing a barbell
-// on the workbench's front-left corner. `cloud` is Cloider's cloud ring,
-// traced from its logo, a light and a dark half, a grinning face in shades
-// inside it, riding a rocket over the bench. Still parts are merged per
+// on the radio at the workbench's back-left. `cloud` is Cloider's cloud
+// ring, traced from its logo, a light and a dark half, a grinning face in
+// shades inside it, its rocket idling over the sill of the back wall's
+// left window, framed by the sky. Each sits where the room keeps such a
+// thing and clear of Welcome's card and the places' labels on a wide page,
+// a laptop's included; a narrow page keeps both in view. Still parts are merged per
 // part that moves; ./RoomFigures.tsx poses them. Plain Three.js geometry,
 // with no renderer, so a test can build it.
 import {
@@ -25,15 +28,15 @@ import type { SceneFigureKind, SceneLook } from "../../../mount/types";
 import { baked, merged, mix } from "./bake";
 import { paintOf, type Paint, type V3 } from "./room";
 
-/** Where each figure stands (the tiles' feet on the bench) or floats (the cloud's middle), its turn toward the camera, and its size. */
+/** Where each figure stands (the tiles' feet on the radio's top) or floats (the cloud's middle, its rocket's nozzle just over the window's sill, y 1.71), its turn toward the camera, and its size. */
 export const FIGURE_AT: Readonly<
   Record<
     SceneFigureKind,
     { x: number; y: number; z: number; turn: number; size: number }
   >
 > = {
-  brain: { x: -1.0, y: 0.92, z: 0.42, turn: 0.3, size: 1.4 },
-  cloud: { x: -0.4, y: 2.5, z: -1.0, turn: 0.1, size: 1.3 },
+  brain: { x: -0.95, y: 1.24, z: -0.35, turn: 0.3, size: 1.25 },
+  cloud: { x: -1.0, y: 2.36, z: -4.78, turn: 0.05, size: 1.3 },
 };
 
 const above = (kind: SceneFigureKind, up: number, forward = 0): V3 => {
@@ -45,7 +48,7 @@ const above = (kind: SceneFigureKind, up: number, forward = 0): V3 => {
 export const FIGURE_ANCHORS: Readonly<
   Record<SceneFigureKind, { top: V3; foot: V3 }>
 > = {
-  brain: { top: above("brain", 0.86), foot: above("brain", 0, 0.1) },
+  brain: { top: above("brain", 0.95), foot: above("brain", 0, 0.1) },
   cloud: { top: above("cloud", 0.3), foot: above("cloud", -0.55) },
 };
 
